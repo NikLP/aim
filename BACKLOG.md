@@ -830,6 +830,42 @@ would bring each back. Nothing here is built.
 
 ## Scope architecture follow-ups (from ADR-0025 to 0028, all built)
 
+- [ ] **What the user scope means: ask users first** (raised 2026-11-22).
+      The docs say "about one person" (README scope model, the scope
+      description). Nowhere do they say private. In practice that covers
+      two different uses:
+      - a profile: facts about a person, which staff may write and
+        colleagues may read;
+      - a personal notebook: notes only their writer sees ("save this
+        just for me").
+
+      Today no rule lets a subject view their own facts.
+      `AimScopeUser::checkViewAccess()` lets them see their own facts
+      only through `shared_role_fallback`, the same rule that shows the
+      facts to everyone holding the same role. An account whose only
+      role is authenticated cannot see its own facts. Turning the
+      fallback off hides them from their subject too.
+
+      Options considered:
+      - a hard-coded "subject always sees own" rule (rejected: it suits
+        the notebook but would expose staff notes to the member they are
+        about);
+      - a "subject can always view own facts" setting on the user plugin,
+        default off, which with the fallback off and the grid empty
+        makes facts private;
+      - a second scope on the user plugin (sites that need both
+        meanings).
+
+      Trigger: put a forced-choice question to the people looking at aim
+      before building:
+      - "remember this for me": only me, my role too, or say each time?
+      - Do staff need notes about a member that the member can't see?
+
+      One meaning: the setting. Two meanings: a second scope. Either way,
+      reword the user scope's description and README's "Which scope when"
+      to say which meaning it has (the ambiguity is the actual bug), and
+      settle the authorship gap above alongside it.
+
 - [ ] **Entity-scope facts outlive their target** (raised 2026-11-23).
       Nothing acts when a fact's `target_type`/`target_id` entity is
       deleted or unpublished: the facts stay in recall, and

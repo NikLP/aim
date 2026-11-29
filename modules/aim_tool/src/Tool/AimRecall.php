@@ -146,7 +146,7 @@ final class AimRecall {
   #[ToolMethod(
     id: 'aim_recall',
     label: new TranslatableMarkup('Recall facts'),
-    description: new TranslatableMarkup('Searches previously remembered facts for anything semantically relevant to a query, and the exact values kept for the site (phone numbers, web addresses, names) for one that answers it.'),
+    description: new TranslatableMarkup('Searches previously remembered facts for anything semantically relevant to a query, and the exact values kept for the site (phone numbers, web addresses, names) for one that answers it. Finds at most one exact value per call: when several values are wanted, make one call for each, worded for that value alone.'),
     operation: ToolOperation::Read,
     permission: 'recall aim facts',
   )]
@@ -244,7 +244,9 @@ final class AimRecall {
       $message = new TranslatableMarkup('Found @count exact value(s).', ['@count' => count($literals)]);
     }
     elseif ($checked) {
-      $message = new TranslatableMarkup('No relevant facts or exact values found.');
+      // The finder chooses one literal, so a question wanting two splits
+      // its score and finds neither: not the same as neither recorded.
+      $message = new TranslatableMarkup('No relevant facts or exact values found. Each recall finds at most one exact value: if the question asked for more than one, recall each on its own before saying any is not recorded.');
     }
     else {
       $message = new TranslatableMarkup('No relevant facts found.');

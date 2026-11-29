@@ -179,6 +179,41 @@ gate and the finder as a source in `aim_recall` (2026-11-16, ADR-0061's
 addendum) are built. Work on the literals modules themselves is in
 [literals/BACKLOG.md](../../contrib/literals/BACKLOG.md).
 
+- [ ] **Two values in one question get neither (found 2026-11-27).**
+      "What are the reservations number and the accounts number?" returns
+      no literal and no candidates from `aim_recall`, on live and dev: the
+      finder chooses one, the two right answers split the score (0.49 /
+      0.19, none 0.32), so it is under the 0.8 match bar and too far apart
+      for `ambiguous`. Each asked alone matches. Cheap fix BUILT
+      2026-11-27: a line in the MCP instructions (`AimToolOauthHooks`)
+      and `aim_recall`'s description ("one exact value per call: make
+      one call for each"). Demo chatbot, `aim:chatbot-converse` free
+      mode, 3 runs each: before 0/6; after, the full question 3/3 and
+      "reservations and accounts phone numbers" 1/2 (third run hit an
+      OpenRouter rate limit). A miss answered "no numbers recorded", a
+      wrong-confident reply, so `aim_recall`'s empty reply now adds
+      "each recall finds at most one exact value: if the question asked
+      for more than one, recall each on its own before saying any is not
+      recorded". With both, 4 runs each: 8/8 two-value, and the
+      unrecorded head-librarian extension never given as the main
+      number. Still to do: the full `demo/chat-eval/scenarios.yml` (7/7
+      before an OpenRouter rate limit cut the run, 2026-11-29), and Site
+      Agent and MCP. If it stays weak, the proper fix (a finder that
+      returns several) is in literals/BACKLOG.md.
+- [ ] **Remove `aim_literal` entirely?** (deferred 2026-11-27.) No chat
+      agent, toolset or MCP config offers it now (ADR-0061's addendum);
+      it is kept for a site without `literals_finder` or with
+      `recall_literals` off. Remove the class, service, Site Agent
+      classification, `AimToolPermissionsTest`'s literal cases and
+      `AimChatbotEvalCommands`' `tool:aim_literal` overrides once no site
+      needs that. Costs: no question-to-value route without the finder,
+      and a role with `view literals` but not `recall aim facts` loses
+      values (see the personas item below).
+- [ ] **Drop `aim.settings:recall_literals`?** (deferred 2026-11-27, needs
+      approval.) Enabling the finder would then mean recall asks it.
+      Loses keeping the chat gate while skipping recall's extra decision
+      call; the chatbot eval's `prompt`/`gate` modes switch it off and
+      need a replacement first.
 - [ ] **Unbuilt design from ADR-0061 section 3 ("How aim could use
       literals further").** Convert-a-fact (retires the fact, never one
       click; about a day, half for the form-only version; first likely use

@@ -630,7 +630,10 @@ literals is the value store behind it. They meet in two small places:
   model never did). One decision-model call per recall, narrowed calls
   included: a literal is not always a site value (a per-user account
   page). "No relevant facts found." only when the finder was not asked; both
-  asked and empty is "No relevant facts or exact values found."; a lookup
+  asked and empty is "No relevant facts or exact values found.", plus a
+  line that each recall finds at most one exact value, so a question
+  wanting several must recall each before saying one is not recorded (the
+  finder chooses one, and two right answers split its score); a lookup
   that could not run (finder error, no model) keeps the facts, logs a
   warning (uid only) and says exact values could not be checked. The
   recall service (`aim.recall`, Drush `aim:recall`) does not ask the

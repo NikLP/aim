@@ -406,7 +406,7 @@ class AimRecallLiteralsTest extends KernelTestBase {
     // Another person's waiting fact is not mentioned to the member.
     $waiting($this->staff);
     $this->setCurrentUser($this->member);
-    $this->assertSame('No relevant facts or exact values found.', (string) $this->tool()->recall('january')->getMessage());
+    $this->assertStringStartsWith('No relevant facts or exact values found. Each recall finds at most one exact value', (string) $this->tool()->recall('january')->getMessage());
 
     // Their own is, and a reviewer hears of every one.
     $waiting($this->member);
@@ -443,7 +443,7 @@ class AimRecallLiteralsTest extends KernelTestBase {
 
     // Both checked and both empty says so.
     $this->found = new LiteralFindResult('none', [], 'chooser', 'chose_none');
-    $this->assertSame('No relevant facts or exact values found.', (string) $this->tool()->recall('phone')->getMessage());
+    $this->assertStringStartsWith('No relevant facts or exact values found. Each recall finds at most one exact value', (string) $this->tool()->recall('phone')->getMessage());
   }
 
 }
