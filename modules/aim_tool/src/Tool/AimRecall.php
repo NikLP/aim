@@ -71,11 +71,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * list. A chat model asked for a phone number calls recall and never picks
  * a second tool, which it does poorly (ADR-0061 section 2). The finder's
  * own thresholds apply. A lookup that cannot run leaves the facts alone and
- * changes the message, so "nothing found" never stands for "not checked".
+ * says so in the advice output, so "nothing found" never stands for "not
+ * checked". The message carries only counts: everything a caller must act
+ * on is in advice, which an MCP client that shows its model only the
+ * structured output still passes on.
  *
  * One search takes in facts waiting for review too, and splits them out
- * (splitWaiting()): only trusted facts are results, and the message counts
- * the matching waiting facts the caller wrote or may review, saying when
+ * (splitWaiting()): only trusted facts are results, and the advice output
+ * counts the matching waiting facts the caller wrote or may review, saying when
  * the closest match is one, so a model that just said "noted for review"
  * doesn't then say nothing is recorded. Loosely related trusted facts
  * nearly always come back too, so a count only for an empty result would
@@ -191,6 +194,15 @@ final class AimRecall {
       ),
     ),
   )]
+  #[ToolOutput(
+    name: 'advice',
+    definition: new OutputDefinition(
+      data_type: 'string',
+      label: new TranslatableMarkup('Advice'),
+      description: new TranslatableMarkup('Read before answering, when present: what the results do not show, such as facts waiting for review or exact values that could not be checked, and what not to tell the person because of it.'),
+      required: FALSE,
+    ),
+  )]
   public function recall(
     #[ToolInput(label: new TranslatableMarkup('Search text'))]
     string $text,
@@ -244,16 +256,48 @@ final class AimRecall {
       $message = new TranslatableMarkup('Found @count exact value(s).', ['@count' => count($literals)]);
     }
     elseif ($checked) {
-      // The finder chooses one literal, so a question wanting two splits
-      // its score and finds neither: not the same as neither recorded.
-      $message = new TranslatableMarkup('No relevant facts or exact values found. Each recall finds at most one exact value: if the question asked for more than one, recall each on its own before saying any is not recorded.');
+      $message = new TranslatableMarkup('No relevant facts or exact values found.');
     }
     else {
       $message = new TranslatableMarkup('No relevant facts found.');
     }
+
+    $advice = $this->advice($rows || $literals, $checked, $waiting, $closest);
+    if ($advice !== '') {
+      $values['advice'] = $advice;
+    }
+    return ExecutableResult::success($message, $values);
+  }
+
+  /**
+   * Builds the advice output: what the caller must not conclude, if anything.
+   *
+   * The advice is an output, not part of the message, because an MCP client
+   * may show its model only the structured output (claude.ai does); chat
+   * reads every output too. Empty when there is nothing to warn about, and
+   * the output is then left out.
+   *
+   * @param bool $found
+   *   Whether any fact or exact value was returned.
+   * @param bool|null $checked
+   *   Whether the literal lookup ran, as lookupLiterals() returns it.
+   * @param int $waiting
+   *   How many matching facts the caller may know of wait for review.
+   * @param bool $closest
+   *   Whether the nearest match is one of them.
+   *
+   * @return string
+   *   The advice sentences, or an empty string.
+   */
+  private function advice(bool $found, ?bool $checked, int $waiting, bool $closest): string {
+    $advice = [];
+    if (!$found && $checked) {
+      // The finder chooses one literal, so a question wanting two splits
+      // its score and finds neither: not the same as neither recorded.
+      $advice[] = new TranslatableMarkup('Each recall finds at most one exact value: if the question asked for more than one, recall each on its own before saying any is not recorded.');
+    }
     if ($waiting > 0) {
-      $message = new TranslatableMarkup('@message @count matching fact(s) are waiting for staff review, so they cannot be used yet@closest. If the results do not answer the question, say it is noted and waiting for review, not that nothing is recorded.', [
-        '@message' => $message,
+      $advice[] = new TranslatableMarkup('@count matching fact(s) are waiting for staff review, so they cannot be used yet@closest. If the results do not answer the question, say it is noted and waiting for review, not that nothing is recorded.', [
         '@count' => $waiting,
         '@closest' => $closest ? '; the closest match is one of them' : '',
       ]);
@@ -261,9 +305,9 @@ final class AimRecall {
     // A lookup that could not run is never a "none": the caller must not say
     // an exact value is not recorded.
     if ($checked === FALSE) {
-      $message = new TranslatableMarkup('@message Exact values (phone numbers, web addresses, names) could not be checked right now: do not say one is not recorded; say it cannot be checked at the moment.', ['@message' => $message]);
+      $advice[] = new TranslatableMarkup('Exact values (phone numbers, web addresses, names) could not be checked right now: do not say one is not recorded; say it cannot be checked at the moment.');
     }
-    return ExecutableResult::success($message, $values);
+    return implode(' ', array_map('strval', $advice));
   }
 
   /**

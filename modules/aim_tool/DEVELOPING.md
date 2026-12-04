@@ -57,7 +57,7 @@ constraint, which the MCP schema advertises as `minimum`/`maximum` and the
 server enforces before the method runs. An empty result reads "No
 relevant facts found." The one search takes in waiting facts too (twice
 the limit) and `AimRecall::splitWaiting()` splits them out: only trusted
-facts are results, and the message counts the matching waiting facts that
+facts are results, and the `advice` output counts the matching waiting facts that
 rank before the last result kept, only those the caller wrote (not
 anonymous, a shared account) or may review in their scope
 (`AimFactAccessControlHandler::canApprove()`), saying when the closest

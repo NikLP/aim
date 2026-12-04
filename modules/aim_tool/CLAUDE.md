@@ -116,12 +116,19 @@ installed before 2026-11-16 need it set), and returns hits in a `literals` list 
 label, kind, gist, `match`/`ambiguous`)
 ([ADR-0061](../../adr/0061-how-aim-uses-literals.md)'s addendum). A lookup
 that can't run never fails recall: facts return, a warning is logged and
-the message says exact values could not be checked. "No relevant facts
-found." only when the finder was not asked.
+the `advice` output says exact values could not be checked. "No relevant
+facts found." only when the finder was not asked.
+
+Recall's message holds only counts; anything the caller must act on goes
+in an optional `advice` string output, left out when empty: the
+one-value-per-call hint on an empty reply, the waiting-for-review count,
+and "could not be checked". An output, not the message, because claude.ai
+shows its model only the MCP structured output (chat reads every output
+too).
 
 `AimRecall` results (and `aim_brief`'s, through `toResult()`) carry
 `date_kind` (`true_since`/`recorded`) beside `date`, plus `expires` and
-the fact `id`; recall's message counts the matching waiting facts the
+the fact `id`; recall's `advice` counts the matching waiting facts the
 caller wrote or may review, from the same search (see
 [DEVELOPING.md](DEVELOPING.md)). An MCP client caches the output schema on connect: after an output
 change, reconnect it. History: [ADR-0013](../../adr/resolved/0013-mcp-tool-exposure.md)

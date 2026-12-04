@@ -358,7 +358,9 @@ class AimRecallLiteralsTest extends KernelTestBase {
     // Not asked at all: the message makes no claim about exact values.
     AimFact::load(1)->delete();
     $this->config('aim.settings')->set('recall_literals', FALSE)->save();
-    $this->assertSame('No relevant facts found.', (string) $this->tool()->recall('phone')->getMessage());
+    $result = $this->tool()->recall('phone');
+    $this->assertSame('No relevant facts found.', (string) $result->getMessage());
+    $this->assertArrayNotHasKey('advice', $result->getContextValues());
   }
 
   /**
@@ -372,7 +374,8 @@ class AimRecallLiteralsTest extends KernelTestBase {
       $this->assertTrue($result->isSuccess());
       $this->assertCount(1, $result->getContextValues()['results']);
       $this->assertSame([], $result->getContextValues()['literals']);
-      $this->assertStringContainsString('could not be checked', (string) $result->getMessage());
+      $this->assertSame('Found 1 relevant fact(s).', (string) $result->getMessage());
+      $this->assertStringContainsString('could not be checked', $this->advice($result));
     }
   }
 
@@ -390,7 +393,7 @@ class AimRecallLiteralsTest extends KernelTestBase {
   }
 
   /**
-   * The message counts the caller's waiting facts; results stay trusted.
+   * The advice counts the caller's waiting facts; results stay trusted.
    */
   public function testWaitingForReview(): void {
     $this->found = new LiteralFindResult('none', [], 'chooser', 'chose_none');
@@ -406,31 +409,36 @@ class AimRecallLiteralsTest extends KernelTestBase {
     // Another person's waiting fact is not mentioned to the member.
     $waiting($this->staff);
     $this->setCurrentUser($this->member);
-    $this->assertStringStartsWith('No relevant facts or exact values found. Each recall finds at most one exact value', (string) $this->tool()->recall('january')->getMessage());
+    $this->assertStringNotContainsString('waiting', $this->advice($this->tool()->recall('january')));
 
     // Their own is, and a reviewer hears of every one.
     $waiting($this->member);
-    $this->assertStringContainsString(' 1 matching fact(s) are waiting for staff review', (string) $this->tool()->recall('january')->getMessage());
+    $this->assertStringContainsString('1 matching fact(s) are waiting for staff review', $this->advice($this->tool()->recall('january')));
     $this->setCurrentUser($reviewer);
-    $this->assertStringContainsString(' 2 matching fact(s) are waiting for staff review', (string) $this->tool()->recall('january')->getMessage());
+    $this->assertStringContainsString('2 matching fact(s) are waiting for staff review', $this->advice($this->tool()->recall('january')));
 
     // A waiting fact stays out of the results, and is still counted beside
     // trusted ones, noting when it is the closest match.
-    $this->assertStringContainsString('the closest match is one of them', (string) $this->tool()->recall('january')->getMessage());
+    $this->assertStringContainsString('the closest match is one of them', $this->advice($this->tool()->recall('january')));
     AimFact::create(['scope' => 'site', 'text' => 'Closed on Sundays.', 'trusted' => TRUE, 'uid' => 1])->save();
     $result = $this->tool()->recall('january');
     $this->assertSame(['Closed on Sundays.'], array_column($result->getContextValues()['results'], 'text'));
-    $this->assertStringStartsWith('Found 1 relevant fact(s). 2 matching fact(s) are waiting', (string) $result->getMessage());
-    $this->assertStringContainsString('the closest match is one of them', (string) $result->getMessage());
+    $this->assertSame('Found 1 relevant fact(s).', (string) $result->getMessage());
+    $this->assertStringStartsWith('2 matching fact(s) are waiting', $this->advice($result));
+    $this->assertStringContainsString('the closest match is one of them', $this->advice($result));
   }
 
   /**
    * The message names only what was found; a literal alone is not "none".
+   *
+   * Advice is left out when there is nothing to warn about.
    */
   public function testMessages(): void {
     $this->setCurrentUser($this->member);
     $this->finderReturns('match', ['main_phone']);
-    $this->assertSame('Found 1 relevant fact(s) and 1 exact value(s).', (string) $this->tool()->recall('phone')->getMessage());
+    $result = $this->tool()->recall('phone');
+    $this->assertSame('Found 1 relevant fact(s) and 1 exact value(s).', (string) $result->getMessage());
+    $this->assertArrayNotHasKey('advice', $result->getContextValues());
     $this->found = new LiteralFindResult('none', [], 'chooser', 'chose_none');
     $this->assertSame('Found 1 relevant fact(s).', (string) $this->tool()->recall('phone')->getMessage());
 
@@ -443,7 +451,22 @@ class AimRecallLiteralsTest extends KernelTestBase {
 
     // Both checked and both empty says so.
     $this->found = new LiteralFindResult('none', [], 'chooser', 'chose_none');
-    $this->assertStringStartsWith('No relevant facts or exact values found. Each recall finds at most one exact value', (string) $this->tool()->recall('phone')->getMessage());
+    $result = $this->tool()->recall('phone');
+    $this->assertSame('No relevant facts or exact values found.', (string) $result->getMessage());
+    $this->assertStringStartsWith('Each recall finds at most one exact value', $this->advice($result));
+  }
+
+  /**
+   * Returns a recall result's advice output, or an empty string.
+   *
+   * @param \Drupal\tool\ExecutableResult $result
+   *   The recall result.
+   *
+   * @return string
+   *   The advice.
+   */
+  private function advice(ExecutableResult $result): string {
+    return (string) ($result->getContextValues()['advice'] ?? '');
   }
 
 }
