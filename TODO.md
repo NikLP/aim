@@ -175,20 +175,6 @@ gate and the finder as a source in `aim_recall` (2026-11-16, ADR-0061's
 addendum) are built. Work on the literals modules themselves is in
 [literals/BACKLOG.md](../../contrib/literals/BACKLOG.md).
 
-- [ ] **Remove `aim_literal` entirely?** (deferred 2026-11-27.) No chat
-      agent, toolset or MCP config offers it now (ADR-0061's addendum);
-      it is kept for a site without `literals_finder` or with
-      `recall_literals` off. Remove the class, service, Site Agent
-      classification, `AimToolPermissionsTest`'s literal cases and
-      `AimChatbotEvalCommands`' `tool:aim_literal` overrides once no site
-      needs that. Costs: no question-to-value route without the finder,
-      and a role with `view literals` but not `recall aim facts` loses
-      values (see the personas item below).
-- [ ] **Drop `aim.settings:recall_literals`?** (deferred 2026-11-27, needs
-      approval.) Enabling the finder would then mean recall asks it.
-      Loses keeping the chat gate while skipping recall's extra decision
-      call; the chatbot eval's `prompt`/`gate` modes switch it off and
-      need a replacement first.
 - [ ] **Unbuilt design from ADR-0061 section 3 ("How aim could use
       literals further").** Convert-a-fact (retires the fact, never one
       click; about a day, half for the form-only version; first likely use
@@ -209,25 +195,11 @@ addendum) are built. Work on the literals modules themselves is in
       resolving account, restricted literals, short values, suggestion
       storage, order after the grounded check). Settle those before
       building.
-- [ ] **After the finder went into recall (2026-11-16).** Chat scenarios
-      re-run 2026-11-17 (site's `demo/chat-eval/`): 23/24, all literal turns
-      right, one decision call more per recall, median 3.9 s (now
-      ADR-0061 section 2's current figure); re-run `aim:chatbot-eval` only
-      if a gold-set comparison is wanted again (its anonymous questions
-      need `as:` set, see above). Measure the second finder call when the
-      gate passes a turn to the assistant; skip it
-      only if that calls for it (needs the invoker in `AimRecall`,
-      tool#3583125). On habanero (after the code settles): set
-      `recall_literals` (it predates the key, so it reads as off), update
-      the Memory toolset by hand (optional config), reconnect MCP
-      clients, then replay the 2026-11-15 "do you have any phone numbers"
-      Site Agent question and check `ai_log` for one `aim_recall`
-      returning `main_phone`. Replayed locally 2026-11-16: `main_phone`
-      matched, 1.5 s.
 - [ ] **Finder-first gate: open points.** Whether gate replies go into the
       stored history; a friendlier reply than the bare template (our own
       wording: a decision model cannot write text); latency on a local decision model unmeasured; a gate-hit line in the
-      review queue (design in `modules/aim_chatbot/CLAUDE.md`).
+      review queue (design in `modules/aim_chatbot/CLAUDE.md`). The gate
+      itself stays (ADR-0061's 2026-12-04 addendum).
 
 ## Plugin and skills (raised 2026-10-09, important)
 

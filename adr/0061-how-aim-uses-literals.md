@@ -181,7 +181,8 @@ and the demo chatbot dropped `aim_literal`. MCP dropped it too
 recall and brief already replace `[literal:key]` in what they return, so
 an MCP client never holds a bare key, and in one live MCP exchange Claude
 called both tools for the same value. The tool stays for a site without
-`literals_finder` or with `recall_literals` off, added by hand.
+`literals_finder` (one with only a chat model, see the 2026-12-04
+addendum) or with `recall_literals` off, added by hand.
 
 **Rejected:** a `site_agent.prompt_section` injecting finder hits into the
 system prompt (Site Agent only, and from the person's message rather than
@@ -195,6 +196,36 @@ the assistant asks the finder a second time when the assistant recalls;
 skipping that needs the invoker in `AimRecall`'s method body (tool#3583125
 or a plugin-class tool), not built until a measurement calls for it.
 Section 2 notes what its `tool` row measured and gives the current figure.
+
+## Addendum (2026-12-04): `aim_literal`, `recall_literals` and the gate stay
+
+Three removals were considered once recall returned exact values; all
+three stay.
+
+**`aim_literal`.** No shipped config offers it, but it stays: the finder needs a decision model, and aim runs on a chat model
+alone (every activity has a chat backend), so on such a site recall
+returns no exact values and `aim_literal` (a key, or a search listing
+candidates, no model call) plus tokens resolved at recall are the only
+routes to them. Removing it would make exact values depend on a decision
+model, which aim otherwise treats as optional.
+
+**The finder-first gate.** Recall returning values made the gate-less
+path correct, not as cheap: a pure lookup without the gate is a chat-model
+call that calls `aim_recall` (an embedding, a search and the finder's
+decision call), then a second chat-model call to write the reply. With the
+gate it is one decision call and a fixed reply that cannot misquote the
+value. Its price is unchanged: one decision call ahead of every turn that
+is not a lookup. Its open points (stored history, reply wording, local
+latency, a review-queue line) are polish, in TODO.md.
+
+**`aim.settings:recall_literals`.** With the finder installed, off is a
+real setup for a chat block with the gate: the gate makes the finder call
+and recall does not repeat it. Off also leaves Site Agent and MCP clients
+without exact values, which the setting's help text says. Dropping it
+would cost the chatbot eval's `prompt` and `gate` modes, which switch it
+off for their run. If it is ever dropped, the gate's finder result should
+be reused by recall in the same request (when the query is the visitor's
+question) rather than asked again, and the eval needs its own override.
 
 ## Addendum (2026-11-26): tokens on write (proposed, unbuilt)
 

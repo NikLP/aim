@@ -86,7 +86,8 @@ an undeclared Write tool counts as destructive, which MCP clients read as
   service for sites without aim. Only the attribute (ID, descriptions) and
   the permission live here. Chat callers no longer need it: `aim_recall`
   returns exact values itself (below), and `aim_tool_oauth` no longer
-  ships it over MCP. It stays for a site without `literals_finder` or
+  ships it over MCP. It stays for a site without `literals_finder` (the
+  finder needs a decision model, so a chat-only site has none) or
   with `recall_literals` off, which can add it to a toolset or as an
   MCP tool (`/admin/config/services/mcp-server/tools`).
 - MCP exposure (`mcp_server_tool_bridge.mcp_tool_config.*.yml`) ships in

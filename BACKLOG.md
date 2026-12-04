@@ -610,7 +610,11 @@ Filed; aim carries a stopgap until a release ships the fix.
       [tool#3583116](https://git.drupalcode.org/project/tool/-/work_items/3583116)
       (the invoker for *access* callbacks, which CCC needs) at the
       maintainer's request. When it lands: add `?Invoker $invoker = NULL`
-      to `aim_remember` and delete the subscriber.
+      to `aim_remember` and delete the subscriber. Also add it to
+      `aim_recall`, and skip the finder there when the call comes from
+      `aim_chatbot`'s assistant after the finder-first gate already asked
+      it about the same message: today such a turn makes two decision
+      calls (raised 2026-11-16, accepted until then, 2026-12-04).
 
 ## A second vector backend
 

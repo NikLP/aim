@@ -642,7 +642,8 @@ literals is the value store behind it. They meet in two small places:
 - **A lookup tool by key.** `aim_tool`'s `aim_literal` (offered nowhere
   by default: Site Agent, the demo chatbot and `aim_tool_oauth`'s MCP
   config dropped it; a site without the finder, or with
-  `recall_literals` off, can add it) and `literals_tool`'s
+  `recall_literals` off, can add it: the finder needs a decision model,
+  so on a chat-only site this is the route to exact values) and `literals_tool`'s
   `literals:lookup` (for sites running `literals` without aim) are thin
   wrappers over the one `literals.lookup` service, so they behave
   identically. The finder is optional; `aim` does not depend on it.

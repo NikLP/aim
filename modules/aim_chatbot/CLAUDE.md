@@ -42,7 +42,11 @@ Tool API invoker (`tool_ai_connector`), not because of anything here. The one ha
   the gist so a wrong match shows), no chat model; anything else, or any
   finder error, goes to the assistant as before. The block's Chat Executor
   is the switch: changing `chat_processor_plugin` back to
-  `ai_assistant_api_processor` turns the gate off. Audit lines carry IDs
+  `ai_assistant_api_processor` turns the gate off. Kept now that recall
+  returns exact values: a pure lookup costs one decision call here
+  against two chat-model calls and a decision call without it
+  ([ADR-0061](../../adr/0061-how-aim-uses-literals.md)'s 2026-12-04
+  addendum). Audit lines carry IDs
   only. Needs `literals_finder` to do anything; without it, a pass-through.
   It also guards the assistant: `ai_agents` swallows a failed model call
   and the plain processor then echoes the visitor's question back, so the
