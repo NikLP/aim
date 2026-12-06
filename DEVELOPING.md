@@ -150,7 +150,7 @@ their server instructions, not a skill.
 ### `aim:consolidate` - dedup/merge sweep
 
 ```bash
-drush aim:consolidate [--scope] [--provider] [--model] [--compare-distance] [--dry-run]
+drush aim:consolidate [--scope] [--provider] [--model] [--compare-distance] [--dry-run] [--all]
 ```
 
 On-demand sweep. Algorithm, schema, and thresholds in
@@ -294,6 +294,12 @@ afterward (the apply path was live-tested this way 2026-10-01).
 "Merged text" column (also for `BLOCKED`), for reviewing UPDATE fidelity
 by hand. Identical text keeps the *older* fact and retires the newer one
 with no model check.
+
+The table lists only pairs where something happens or was refused:
+UPDATE, NOOP, BLOCKED, and an ADD downgraded from a rejected merge (it
+carries merged text). A plain ADD (pair judged unrelated, nothing
+changes) is counted in the closing line and hidden; `--all` lists it too,
+for tuning `compare_distance`. Same for a dry run and a real one.
 
 **Automated path:** `AimConsolidateQueueWorker` (plugin ID
 `aim_consolidate`) - `AimHooks::factInsert()` enqueues every new fact on

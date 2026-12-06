@@ -452,7 +452,9 @@ final class AimCommands extends DrushCommands {
   #[CLI\Option(name: 'model', description: 'The chat model ID for the classification call.')]
   #[CLI\Option(name: 'compare-distance', description: 'Distance at or below which a neighbor is compared. Defaults to the live aim.settings value.')]
   #[CLI\Option(name: 'dry-run', description: 'Print decisions without saving anything.')]
+  #[CLI\Option(name: 'all', description: 'Also list pairs judged unrelated (ADD with nothing to change), hidden by default.')]
   #[CLI\Usage(name: 'drush aim:consolidate --dry-run', description: 'Preview consolidation decisions across every scope without changing anything.')]
+  #[CLI\Usage(name: 'drush aim:consolidate --dry-run --all', description: 'Preview every compared pair, unrelated ones included.')]
   public function consolidate(
     array $options = [
       'scope' => NULL,
@@ -460,6 +462,7 @@ final class AimCommands extends DrushCommands {
       'model' => NULL,
       'compare-distance' => NULL,
       'dry-run' => FALSE,
+      'all' => FALSE,
     ],
   ): int {
     $provider = $this->resolveChatProvider($options, 'consolidation');
@@ -492,12 +495,25 @@ final class AimCommands extends DrushCommands {
       return self::EXIT_SUCCESS;
     }
 
-    $this->io()->table(['Kept', 'Candidate', 'Score', 'Decision', 'Merged text'], $result['rows']);
+    // An ADD with no merged text is a pair judged unrelated: nothing
+    // changes, so it is hidden unless --all asks for it. An ADD with text
+    // is a merge rejected by a check, and stays visible.
+    $rows = $result['rows'];
+    $unrelated = 0;
+    if (empty($options['all'])) {
+      $rows = array_values(array_filter($rows, fn(array $row): bool => $row[3] !== 'ADD' || $row[4] !== NULL));
+      $unrelated = count($result['rows']) - count($rows);
+    }
+
+    if ($rows) {
+      $this->io()->table(['Kept', 'Candidate', 'Score', 'Decision', 'Merged text'], $rows);
+    }
+    $summary = count($rows) . ' decision(s)' . ($unrelated ? ', ' . $unrelated . ' unrelated pair(s) hidden (--all shows them)' : '');
     if (!empty($options['dry-run'])) {
-      $this->io()->note(count($result['rows']) . ' decision(s) previewed, nothing saved. Omit --dry-run to apply.');
+      $this->io()->note($summary . '. Previewed, nothing saved. Omit --dry-run to apply.');
     }
     else {
-      $this->io()->success(count($result['rows']) . ' decision(s) applied.');
+      $this->io()->success($summary . '. Applied.');
     }
     return self::EXIT_SUCCESS;
   }

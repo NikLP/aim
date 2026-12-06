@@ -32,15 +32,6 @@ marker, the `#[ToolMethod]` invoker): BACKLOG.md "Waiting on upstream".
       on save, if the writer may trust facts in its scope (otherwise it
       waits with the new fact for review). Open: whether an untrusted
       correction holds the old fact back or leaves it live until review.
-- [ ] **Today's date in `aim_chatbot`'s system prompt** (raised
-      2026-11-18). Writes depend on the date (`expires`, the time check),
-      and today it reaches the chat model only if it calls `aim_brief`. Add a
-      `BuildSystemPromptEvent` subscriber (`ai_agents`) that appends
-      `AimRememberService::today()`, so the chat and the save agree on
-      today; not core's `[current-date:html_date]` token, which follows
-      the visitor's timezone. Same idea as `aim_site_agent`'s prompt
-      section. MCP stays on `aim_brief` (instructions are read once per
-      connection).
 - [ ] **`aim:consolidate --dry-run` prints every compared pair** (2026-10-22
       test report: 32 rows, 31 unrelated ADDs at 0.33-0.44, the one useful
       NOOP lost on stage). Add `--changes-only`, or make it the dry-run
