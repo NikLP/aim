@@ -7,6 +7,35 @@ active list: work being done or next. Design reasoning belongs in the ADRs
 history keeps them); things waiting on a trigger, upstream issues, parked
 ideas and open design questions live in [BACKLOG.md](BACKLOG.md).
 
+## Decide first: should the chatbot write? (raised 2026-12-06)
+
+- [ ] **Make `aim_chatbot` read-only, with `aim_remember` as a site's
+      opt-in.** Writes would come only from callers who can approve them
+      (Site Agent, MCP, the ingest form, Drush); the public widget answers.
+      Changes [ADR-0062](adr/resolved/0062-chat-on-the-shared-tools.md)
+      (chat on both shared tools): addendum first. Decide before more
+      chat-write work; several items below depend on it.
+      - *Goes away:* `tool:aim_remember` on the agent, the persona's
+        confirm-then-save wording, `remember aim facts` on authenticated in
+        the demo recipe, the review load from members' untrusted chat
+        facts, the agent's `guardrail_set`, the chat path of the
+        end-of-session summary (Trust follow-ups) and of `replaces`.
+      - *Stays:* session history (for follow-ups; reword its reason in the
+        site's CLAUDE.md, now "confirmation before saving"), the
+        finder-first gate, recall cutoffs and evals.
+      - *Lost:* visitors telling the site things (the conversational
+        "mouth-to-website" track) and chat saving in the showcase.
+      - *Parked on branch `chatbot-today-date`:* a subscriber putting
+        today's date in the prompt of agents offering aim's tools. The chat
+        agent has no `aim_brief`, so without it relative dates ("closed
+        until Friday") stalled or saved with no `expires` (3/6 each,
+        measured 2026-12-06; 6/6 correct with it). Merge it if the chatbot
+        keeps writing; delete the branch if not.
+      - *Found in that run, if writes stay:* the assistant sometimes saved
+        on the first turn and again after "yes, save it" (11 facts from 6
+        conversations), against the persona's wait-for-confirmation rule;
+        check consolidation merges such duplicates.
+
 ## Tools (raised 2026-10-25)
 
 Filed upstream and waiting on a release (Site Agent's person-approved
@@ -124,10 +153,6 @@ the order I would take them:
       default after more runs and scenarios (short category queries, unknown
       topics), or delete it (the subscriber, its test, the schema entry and
       the eval's `context` mode).
-- [ ] **Move the chat eval commands out of `aim_chatbot`.**
-      `aim:chatbot-eval` and `aim:chatbot-converse` are dev tooling; move
-      them to `aim_benchmark` (which exists so production sites don't ship
-      dev-only tools), offered only when the chat modules are present.
 - [ ] **Upstream: a failed model call comes back as the question.**
       `ai_agents` swallows the error (`getLastError()`) and
       `ai_assistant_api` never surfaces it, so the plain processor shows the
