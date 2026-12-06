@@ -698,6 +698,22 @@ would bring each back. Nothing here is built.
       `gold.agentblind.yml` read as wrong when the set runs as uid 1 or a
       member. Not a chat fault; revisit with the eval set itself.
 
+- [ ] **`site_agent_mcp` instead of `aim_tool_oauth` (looked at 2026-12-06,
+      kept ours; code and docs read, not enabled).** Site Agent 1.0.4's
+      experimental submodule offers an account's toolsets over MCP, with
+      approval in the client. It could replace `aim_tool_oauth` and
+      `mcp_server_tool_bridge`, but not `aim_tool` or the OAuth stack.
+      Against: `aim_remember` waits for approval on every save, so a client
+      with no card or prompt is refused; a client gets every toolset the
+      account may use, without the `aim:recall`/`aim:remember` scopes;
+      remote saves record the same source as staff chat; and
+      `aim_personal` would need Site Agent. Trigger: staff want the console
+      from Claude, or the submodule leaves experimental. Then: an optional
+      layer beside `aim_console`, not part of it (over `aim_personal` each
+      memory tool would be listed twice). First make remote approvals keep
+      the grounded check: they would count as `PersonApproved`
+      ([ADR-0067](adr/0067-person-approved-calls-skip-grounding.md)), and
+      Site Agent's docs say the site can't tell that a person clicked.
 - [ ] Read-only MCP connections from the consent screen (raised
       2026-10-30, from Nerra's per-connection "save knowledge" toggle). A
       "Let this assistant save facts" checkbox on simple_oauth's consent
