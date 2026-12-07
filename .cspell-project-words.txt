@@ -117,6 +117,7 @@ reranked
 reranker
 revisionability
 rtbc
+scroller
 sheringham
 speckit
 spinetta

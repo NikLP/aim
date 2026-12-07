@@ -1,0 +1,56 @@
+/**
+ * @file
+ * The command menu and fact cards in Site Agent's chat.
+ */
+
+.site-agent-composer__popover.aim-commands {
+  right: auto;
+  left: 0.5rem;
+}
+
+.aim-commands [aria-selected="true"] {
+  background: var(--sa-selected);
+}
+
+.aim-commands__name {
+  font-weight: 600;
+}
+
+.aim-commands__description {
+  color: var(--sa-ink-soft);
+}
+
+.site-agent-chat .aim-facts-card__scope {
+  margin: 0 0 0.5rem;
+  color: var(--sa-ink-soft);
+  font: 600 0.75rem/1.4 var(--sa-font);
+}
+
+.site-agent-chat .aim-facts-card__facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 0.75rem;
+}
+
+.site-agent-chat .aim-facts-card__facts > li {
+  margin: 0;
+}
+
+.site-agent-chat .aim-facts-card__facts p {
+  margin: 0;
+}
+
+.site-agent-chat .aim-facts-card__facts .site-agent-card__description {
+  color: var(--sa-ink-soft);
+  font-size: 0.8125rem;
+}
+
+.site-agent-chat
+  .aim-facts-card
+  .site-agent-card__item
+  + .site-agent-card__item {
+  margin-top: 1.25rem;
+}

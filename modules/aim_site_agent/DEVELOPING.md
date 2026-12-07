@@ -48,6 +48,34 @@ upstream ask in TODO.md.
 Tests: `tests/src/Unit/AimSiteAgentCardTest.php` (suggestion, the facts
 and their detail line, other cards left alone, the result card).
 
+## Slash commands
+
+`AimSiteAgentCommandHooks::commands()` is the fixed list, passed to
+`js/commands.js` through `drupalSettings.aimSiteAgent.commands` when the
+chat page renders. A command is offered when the person may access its
+route. One with a `url` adds the card that URL returns (`{"html": ...}`,
+one root element); one without is handled by name in the script's `run()`.
+
+Site Agent has no command API. What the script relies on:
+
+- **Capture-phase listeners** for `keydown` and `submit` on
+  `[data-site-agent-chat]`, which run before the chat's own on the field
+  and form. Only an exact command, or one picked in the menu, is caught;
+  anything else goes to the model.
+- **`element.siteAgentChat`**: `input`, `form`, `busy`, `thread`,
+  `newLink` (`/clear` clicks it), `addCard()`, `addNotice()`, `messages`,
+  `scroller` and `empty`.
+- **No thread is started.** In a new chat the script only leaves the
+  centered layout (`is-empty`), so commands don't fill the history with
+  empty chats. Cards aren't in the transcript: a reload drops them.
+
+`/brief` reads `AimRecallService::recent()` (trusted, live, viewable
+facts, 5 per scope; own roles and own account only), not `aim_brief`'s
+output, which is written for the model.
+
+Tests: `tests/src/Kernel/CommandsTest.php` (access, what the card shows).
+The script has no automated test.
+
 ## The memory section of the system prompt
 
 `MemorySection` (tagged `site_agent.prompt_section`) adds `## Memory:

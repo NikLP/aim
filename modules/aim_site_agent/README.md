@@ -14,6 +14,12 @@ chat. Part of [AIM](../../README.md).
 - **Today's date in the chat's instructions**, kept current by the
   module, so dates in saved facts and when they expire are worked out
   from the right day.
+- **Slash commands** that run without the assistant: type `/` in the
+  message field. `/brief` shows the newest facts about the site, your
+  roles, you and ongoing work (needs the `recall aim facts` permission,
+  and shows only facts you may view); `/clear` starts a new chat. The
+  assistant doesn't see a command or its card, and a card is gone when the
+  page reloads.
 - **What each aim tool does**, so Site Agent knows which calls only read.
 
 ## Requirements

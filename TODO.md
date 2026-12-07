@@ -81,23 +81,11 @@ Commands open lists; buttons on each fact act on it, so nobody types a fact
 ID. All of it lives in `aim_site_agent`; no side pane, and the public
 chatbot is not involved. This is a smaller route to a console than
 [ADR-0029](adr/0029-context-carrying-turns.md)'s own UI and API (parked).
-Nothing below is built; order is the build order.
+The `/` menu, `/brief` and `/clear` are built (aim_site_agent's
+[DEVELOPING.md](modules/aim_site_agent/DEVELOPING.md), "Slash commands");
+the rest is in build order.
 
-- [ ] **1. The command menu, `/brief` and `/clear`.**
-      - Typing `/` in the message box opens a menu, usable by keyboard. A
-        message that isn't a known command goes to the model as usual.
-      - `/brief` adds a card to the conversation listing the newest facts
-        the person may see, with scope and ID, without a model call. Read
-        them from `AimRecallService::recent()`, not `aim_brief`'s output:
-        the tool is written for the model and is due to change (Briefing,
-        below).
-      - `/clear` starts a new chat (the chat's own `reset()`); the old one
-        stays in the history.
-      - Commands are a fixed list in PHP, and the menu offers only those
-        the person has permission for.
-      - Done when: kernel tests cover the endpoint (access, and no facts
-        the person can't see), and both commands work in a real browser.
-- [ ] **2. Edit.** A button on each `/brief` fact and on the card shown
+- [ ] **1. Edit.** A button on each `/brief` fact and on the card shown
       after a save, for wording only (a typo, clearer phrasing): the same
       fact, with a new revision
       ([ADR-0064](adr/resolved/0064-revisions-for-fact-edits.md)). Opens
@@ -107,21 +95,22 @@ Nothing below is built; order is the build order.
       today; keep that. The endpoint must call `validate()` before saving:
       the guardrails are a validation constraint, so a bare `save()` skips
       them.
-- [ ] **3. Correct** (needs `replaces` on `aim_remember`, under Tools, ADR
+- [ ] **2. Correct** (needs `replaces` on `aim_remember`, under Tools, ADR
       first). A button beside Edit, for when what is true has changed: a new
       fact supersedes the old one. It opens the fact's text in the card;
       saving is the confirmation. "The second one is wrong, it's January" in chat uses
       the same `replaces`, through the model and the approval card.
-- [ ] **4. `/review`, with Trust and Retire.** Lists facts waiting for
+- [ ] **3. `/review`, with Trust and Retire.** Lists facts waiting for
       trust, for people who may trust them. Never offered to the model.
       Retire asks first. The facts listing's bulk actions already do both,
       so this is convenience and can wait. Retire is on `administer aim`
       today; keep that.
-- [ ] **5. Offer it upstream**, once ours works: a way for a module to
+- [ ] **4. Offer it upstream**, once ours works: a way for a module to
       register chat commands, and direct calls shown in the transcript.
       Separate from the person-approved marker (site_agent#3638825).
 
-How it works (read in Site Agent 1.0.4, not tried yet):
+How the next steps work (Site Agent 1.0.4; `runAsOwner()` and
+`attachCall()` read, not tried yet):
 
 - *Pattern:* `site_agent_php`'s console (`ConsoleController`,
   `js/console.js`). Copy the approach, not the module: most of it is there
@@ -145,9 +134,6 @@ Accepted limits:
   card: Site Agent has no result card for reads.
 - Site Agent says its classes and chat JS are not an API, so recheck the
   commands in a browser after each update.
-
-To test: Site Agent is off on the demo site (2026-12-06); apply the
-[`aim_console`](recipes/aim_console/README.md) recipe first.
 
 ## Briefing: background for the agent and the person (raised 2026-11-18)
 

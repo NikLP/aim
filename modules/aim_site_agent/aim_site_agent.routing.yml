@@ -1,0 +1,11 @@
+aim_site_agent.command.brief:
+  path: '/aim/site-agent/brief'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\aim_site_agent\Controller\CommandController::brief'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _permission: 'recall aim facts'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE

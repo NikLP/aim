@@ -39,6 +39,12 @@ to `aim_site_agent`.
   tool (today: the date). **Values only**: anything that can be written
   once goes in the toolset prompt, which names this section by its
   heading. See [DEVELOPING.md](DEVELOPING.md).
+- Slash commands (`/brief`, `/clear`): `src/Hook/AimSiteAgentCommandHooks.php`
+  lists them, `js/commands.js` runs them in the browser,
+  `src/Controller/CommandController.php` returns a command's card
+  (`templates/aim-site-agent-facts-card.html.twig`). **Never sent to the
+  model.** The script leans on Site Agent internals, so recheck it in a
+  browser after each Site Agent update. See [DEVELOPING.md](DEVELOPING.md).
 
 What stays in `aim_tool`: `AimRemember::CALLERS` maps the `site_agent`
 invoker to the `site_agent:aim_remember` source by ID, with no dependency,

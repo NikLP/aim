@@ -63,6 +63,9 @@ class AimSiteAgentHooks {
         'base hook' => 'site_agent_card',
         'template' => 'site-agent-card--aim-remember',
       ],
+      'aim_site_agent_facts_card' => [
+        'variables' => ['heading' => '', 'empty' => '', 'groups' => []],
+      ],
     ];
   }
 
