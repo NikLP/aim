@@ -77,7 +77,7 @@ the MCP tool do by default with `aim.settings:recall_max_distance`.
 
 Untrusted facts (ADR-0065) are excluded unless
 `--include-untrusted` is given - the way to review what waits for review (also the facts list's Trusted filter; `aim:status` shows the
-count). Reviewers hold `review aim facts`.
+count). Reviewers use `/aim/review` (see "Admin UI").
 
 `--uid=<uid>` runs the whole recall as that account (`0` for anonymous), as
 chat and MCP do: only the facts it may view, and `[literal:key]` tokens
@@ -710,13 +710,12 @@ to the model and never stored.
   measured on a hosted endpoint; raise it for a model that takes more) go in groups, one call each; a failed group
   leaves only its own scores empty.
 - **Starting trust** (ADR-0065, `AimRememberService::trustValues()`): a fact starts trusted
-  when its writer `canApprove()` (`administer aim`, `review aim facts` or
+  when its writer `canApprove()` (`administer aim` or
   the scope's trust permission) and untrusted otherwise, on every path.
   The writer is the current user: the signed-in user for chat and the
   ingest form, the `--uid` account for Drush, and for MCP the OAuth
-  token's user with permissions narrowed to the token's scopes, so
-  `aim_tool_oauth`'s two scopes never make a non-admin a reviewer (an
-  admin-role token keeps its bypass). A site that wants no review grants
+  token's user with permissions narrowed to the token's scopes;
+  `aim:remember` carries the trust permissions the user holds. A site that wants no review grants
   the trust permission alongside create; one that wants review grants
   create alone. A writer who `canApprove()` is the source of truth, by
   design (no four-eyes rule). The gap is wording, not the person: on chat,
@@ -1376,9 +1375,16 @@ via the container, so only a hand-constructed instance is affected).
   ("about") both shown, `trusted` shown with a Trusted filter - this is
   the review queue (ADR-0065), not a bespoke UI. Per-row
   View/Edit/Delete dropbutton; bulk Trust/Untrust, Retire/Un-retire and
-  Delete. Only `administer aim` reaches it today, so a reviewer holding
-  only `review aim facts` or a scope's trust permission has no screen
-  yet.
+  Delete. Only `administer aim` reaches it; reviewers have their own page:
+- `/aim/review` (View `views.view.aim_review`, gated `review aim facts`,
+  linked in the user account menu) - facts waiting for review, oldest
+  first, or the trusted ones (Show filter), with bulk Trust and Untrust
+  only. Retired facts are left out. Views does not check access per row, so
+  the `aim_reviewable_scope` filter limits it to scopes where the user has
+  both `view` and `trust` (`canReview()`); **keep that filter on any copy
+  of the view**. Facts a user sees only through role visibility or access
+  to the content are not listed, though the Trust action would allow them.
+  There is no reject: retiring stays on `administer aim`.
 - `/admin/content/aim-facts/{aim_fact}/edit` (`AimFactForm`,
   `administer aim`) - no "Create new revision" checkbox: a text change is
   always a new revision (see "Fact revisions"). The text field says when

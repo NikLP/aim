@@ -81,7 +81,7 @@ class AimPermissions implements ContainerInjectionInterface {
       ],
       $scope->getTrustPermission() => [
         'title' => $this->t('%label: trust and untrust AIM facts', $params),
-        'description' => $this->t('Mark facts trusted so recall() returns them, or untrusted to withdraw them, via the bulk actions on the facts listing.'),
+        'description' => $this->t('Facts this role saves in the scope skip review. With the view permission too, the role can also trust and untrust facts saved by others.'),
         'restrict access' => TRUE,
       ],
     ];

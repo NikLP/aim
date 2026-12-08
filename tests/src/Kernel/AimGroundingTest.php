@@ -158,13 +158,13 @@ class AimGroundingTest extends AimKernelTestBase {
     $this->setMode('off');
     $memory = $this->container->get('aim.remember');
 
-    foreach (['review aim facts', 'trust site aim facts', 'administer aim'] as $permission) {
+    foreach (['trust site aim facts', 'administer aim'] as $permission) {
       $this->setUpCurrentUser([], [$permission]);
       $this->assertTrue((bool) $memory->remember('Trusted.', 'site', NULL, 'test')->get('trusted')->value, $permission);
     }
 
-    // Create alone: the fact waits for review.
-    $this->setUpCurrentUser([], ['create site aim facts']);
+    // Create alone, or with the review page: the fact waits for review.
+    $this->setUpCurrentUser([], ['create site aim facts', 'review aim facts']);
     $this->assertFalse((bool) $memory->remember('Draft.', 'site', NULL, 'test')->get('trusted')->value);
 
     // The entity default (the add form) follows the same rule.

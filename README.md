@@ -119,6 +119,29 @@ Five memory categories, composable at retrieval the way Mem0 composes
   deployments where data can't leave the customer's infrastructure.
   Embedding generation is cheap enough to self-host regardless.
 
+## Who can do what
+
+Grant these per role at `/admin/people/permissions`. `{scope}` is site,
+role, user, case or entity.
+
+| To let a role | Grant |
+| --- | --- |
+| Ask for facts in chat or over MCP | `recall aim facts`, and `view {scope} aim facts` for each scope |
+| Save facts that wait for review | `remember aim facts`, and `create {scope} aim facts` |
+| Save facts that skip review | The same, plus `trust {scope} aim facts` |
+| Review other people's facts | `review aim facts`, plus both `view` and `trust` for each scope they review |
+| Use the memory tools in Site Agent | `use memory toolset`, plus the rows above |
+| Connect Claude or another MCP client | `access mcp server` and `grant simple_oauth codes`, plus the rows above |
+| Edit, retire or delete facts | `administer aim` |
+
+Reviewers work at `/aim/review`, linked in the user account menu. It shows
+only the scopes they may both view and trust. There is no reject: someone
+with `administer aim` retires an unwanted fact.
+
+`view user aim facts` shows facts about every user. To let a role see facts
+about some people only, leave it off and use the role visibility settings on
+the user scope's form. Those facts are not listed at `/aim/review`.
+
 ## Which models it needs
 
 Any `drupal/ai` chat provider runs aim: extraction, consolidation and the

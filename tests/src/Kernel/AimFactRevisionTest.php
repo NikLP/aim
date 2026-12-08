@@ -130,7 +130,7 @@ class AimFactRevisionTest extends AimKernelTestBase {
     $fact = $this->reload($fact);
     $old = $this->storage()->loadRevision($this->revisionIds($fact)[0]);
 
-    $reviewer = $this->createUser(['view site aim facts', 'review aim facts']);
+    $reviewer = $this->createUser(['view site aim facts', 'trust site aim facts', 'review aim facts']);
     $admin = $this->createUser(['administer aim']);
     foreach (['view all revisions', 'view revision', 'revert', 'delete revision'] as $operation) {
       $this->assertFalse($old->access($operation, $reviewer), $operation . ': reviewer');

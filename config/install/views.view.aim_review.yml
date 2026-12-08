@@ -1,0 +1,371 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - system.menu.account
+  module:
+    - aim
+    - user
+id: aim_review
+label: 'Fact review'
+module: views
+description: 'Facts waiting for review, in the scopes the reviewer may view and trust.'
+tag: default
+base_table: aim_fact
+base_field: id
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Review facts'
+      fields:
+        aim_fact_bulk_form:
+          id: aim_fact_bulk_form
+          table: aim_fact
+          field: aim_fact_bulk_form
+          entity_type: aim_fact
+          plugin_id: bulk_form
+          label: ''
+          action_title: Action
+          include_exclude: include
+          selected_actions:
+            - aim_fact_trust
+            - aim_fact_untrust
+        text:
+          id: text
+          table: aim_fact
+          field: text
+          entity_type: aim_fact
+          entity_field: text
+          plugin_id: field
+          label: Fact
+          type: basic_string
+          settings: {  }
+        scope:
+          id: scope
+          table: aim_fact
+          field: scope
+          entity_type: aim_fact
+          entity_field: scope
+          plugin_id: field
+          label: Scope
+          type: entity_reference_label
+          settings:
+            link: false
+        subject:
+          id: subject
+          table: aim_fact
+          field: subject
+          entity_type: aim_fact
+          entity_field: subject
+          plugin_id: field
+          label: Subject
+          type: string
+          settings:
+            link_to_entity: false
+        user:
+          id: user
+          table: aim_fact
+          field: user
+          entity_type: aim_fact
+          entity_field: user
+          plugin_id: field
+          label: About
+          type: entity_reference_label
+          settings:
+            link: false
+        target_type:
+          id: target_type
+          table: aim_fact
+          field: target_type
+          entity_type: aim_fact
+          entity_field: target_type
+          plugin_id: field
+          label: 'About (type)'
+          type: string
+          settings:
+            link_to_entity: false
+        target_id:
+          id: target_id
+          table: aim_fact
+          field: target_id
+          entity_type: aim_fact
+          entity_field: target_id
+          plugin_id: field
+          label: 'About (ID)'
+          type: string
+          settings:
+            link_to_entity: false
+        uid:
+          id: uid
+          table: aim_fact
+          field: uid
+          entity_type: aim_fact
+          entity_field: uid
+          plugin_id: field
+          label: 'Saved by'
+          type: entity_reference_label
+          settings:
+            link: false
+        created:
+          id: created
+          table: aim_fact
+          field: created
+          entity_type: aim_fact
+          entity_field: created
+          plugin_id: field
+          label: Saved
+          type: timestamp
+          settings:
+            date_format: short
+            custom_date_format: ''
+            timezone: ''
+        expires:
+          id: expires
+          table: aim_fact
+          field: expires
+          entity_type: aim_fact
+          entity_field: expires
+          plugin_id: field
+          label: Expires
+          type: timestamp
+          settings:
+            date_format: short
+            custom_date_format: ''
+            timezone: ''
+        grounding_score:
+          id: grounding_score
+          table: aim_fact
+          field: grounding_score
+          entity_type: aim_fact
+          entity_field: grounding_score
+          plugin_id: field
+          label: Grounding
+          type: number_decimal
+          settings:
+            thousand_separator: ''
+            decimal_separator: .
+            scale: 2
+            prefix_suffix: false
+      pager:
+        type: full
+        options:
+          pagination_heading_level: h4
+          items_per_page: 50
+      access:
+        type: perm
+        options:
+          perm: 'review aim facts'
+      cache:
+        type: tag
+        options: {  }
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          plugin_id: text_custom
+          empty: true
+          content: 'No facts to show.'
+      sorts:
+        id:
+          id: id
+          table: aim_fact
+          field: id
+          entity_type: aim_fact
+          entity_field: id
+          plugin_id: standard
+          order: ASC
+      arguments: {  }
+      filters:
+        reviewable_scope:
+          id: reviewable_scope
+          table: aim_fact
+          field: reviewable_scope
+          entity_type: aim_fact
+          plugin_id: aim_reviewable_scope
+        retired:
+          id: retired
+          table: aim_fact
+          field: retired
+          entity_type: aim_fact
+          entity_field: retired
+          plugin_id: date
+          operator: empty
+        trusted:
+          id: trusted
+          table: aim_fact
+          field: trusted
+          entity_type: aim_fact
+          entity_field: trusted
+          plugin_id: boolean
+          operator: '='
+          value: '0'
+          exposed: true
+          expose:
+            operator_id: ''
+            label: Trusted
+            identifier: trusted
+            required: true
+          is_grouped: true
+          group_info:
+            label: Show
+            description: ''
+            identifier: status
+            optional: false
+            widget: select
+            multiple: false
+            remember: false
+            default_group: '1'
+            default_group_multiple: {  }
+            group_items:
+              1:
+                title: 'Waiting for review'
+                operator: '='
+                value: '0'
+              2:
+                title: Trusted
+                operator: '='
+                value: '1'
+      style:
+        type: table
+        options:
+          columns:
+            aim_fact_bulk_form: aim_fact_bulk_form
+            text: text
+            scope: scope
+            subject: subject
+            user: user
+            target_type: target_type
+            target_id: target_id
+            uid: uid
+            created: created
+            expires: expires
+            grounding_score: grounding_score
+          default: '-1'
+          info:
+            aim_fact_bulk_form:
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            text:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            scope:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            subject:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
+            user:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
+            target_type:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
+            target_id:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
+            uid:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            created:
+              sortable: true
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            expires:
+              sortable: true
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
+            grounding_score:
+              sortable: true
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
+          override: true
+          sticky: true
+          empty_table: true
+      row:
+        type: fields
+      query:
+        type: views_query
+        options: {  }
+      relationships: {  }
+      show_admin_links: false
+      display_extenders: {  }
+    cache_metadata:
+      max-age: 0
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - url
+        - url.query_args
+        - user.permissions
+      tags:
+        - 'config:aim_scope_list'
+  page_1:
+    id: page_1
+    display_title: Page
+    display_plugin: page
+    position: 1
+    display_options:
+      display_extenders: {  }
+      path: aim/review
+      menu:
+        type: normal
+        title: 'Review facts'
+        description: 'Facts waiting for review.'
+        weight: 0
+        menu_name: account
+        parent: ''
+        context: ''
+    cache_metadata:
+      max-age: 0
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - url
+        - url.query_args
+        - user.permissions
+      tags:
+        - 'config:aim_scope_list'

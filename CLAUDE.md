@@ -74,7 +74,7 @@ Binding until superseded. Full context in [adr/](adr/0000-index.md):
 3. **Governance** - permissions/roles + a draft-to-trusted gate, built as
    the `trusted` flag rather than Content Moderation; `recall()` skips
    untrusted facts. A new fact starts trusted when its writer may trust
-   facts in its scope (`administer aim`, `review aim facts` or the scope's
+   facts in its scope (`administer aim` or the scope's
    trust permission) and untrusted otherwise, on every path; the writer is
    always a real account (Drush takes `--uid`). Model checks only withhold
    trust: the grounded check, in `demote` mode, sends a low-scoring fact to
@@ -238,8 +238,9 @@ duplicated here.
 ## Permissions
 
 `administer aim` (flat admin bypass, `restrict access: true`);
-`review aim facts` (`restrict access`; trust/untrust bulk actions in every
-scope, no text edits - the one reviewer permission, ADR-0037's addendum);
+`review aim facts` (`restrict access`; opens the review page at
+`/aim/review` and nothing else: it lists only scopes where the account also
+has both `view` and `trust`, ADR-0065's addendum);
 `ingest aim facts` (the Content > AIM > Ingest form at
 `/admin/content/aim-facts/ingest`, `restrict access: true`; opens the form
 only, each fact also needs its scope's `create {scope} aim facts`, see
@@ -249,11 +250,11 @@ Per-scope, dynamically generated via `BundlePermissionHandlerTrait`:
 `trust {scope} aim facts` (`restrict access`; gates the custom `trust`
 entity access operation used only by the Trust/Untrust bulk actions, so
 a scope's reviewer can flip the `trusted` flag without update access to
-the fact's text; retire/unretire stay on `administer aim`).
-The same three permissions (`administer aim`, `review aim facts`, the
-scope's trust permission) start a writer's fact trusted
-(`AimFactAccessControlHandler::canApprove()`, the trust operation's
-check): a site that wants no review grants the
+the fact's text; on an existing fact it also needs view access to that
+fact; retire/unretire stay on `administer aim`). Trust does not imply view:
+it is also how a writer's own facts skip review.
+`administer aim` or the scope's trust permission starts a writer's fact
+trusted (`AimFactAccessControlHandler::canApprove()`): a site that wants no review grants the
 trust permission alongside create, one that wants review grants create
 alone (ADR-0065). Chat, Tool API and MCP:
 `remember aim facts` / `recall aim facts` (`aim_tool`; not `restrict

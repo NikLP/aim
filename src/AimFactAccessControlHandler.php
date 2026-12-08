@@ -26,8 +26,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * this. update/delete are deliberately left on administer aim
  * only - not asked to be scoped, see CLAUDE.md.
  *
- * The custom "trust" operation (trust/untrust bulk actions) is allowed by
- * "trust {scope} aim facts" or the admin permission.
+ * The custom "trust" operation (trust/untrust bulk actions) needs "trust
+ * {scope} aim facts" and view access to the fact, or the admin permission.
  *
  * view additionally ORs in the fact's scope plugin's checkViewAccess()
  * (ADR-0025); a scope with no plugin has the flat permission alone. create
@@ -78,7 +78,9 @@ class AimFactAccessControlHandler extends EntityAccessControlHandler implements 
       // Not a core operation: the trust/untrust bulk actions and the
       // trusted field ask for it, so a per-scope reviewer can flip the
       // trusted flag without gaining update access to the fact's text.
-      return $this->trustAccess($account, $entity->bundle());
+      // Nobody approves what they cannot read, except their own new fact.
+      $access = $this->trustAccess($account, $entity->bundle());
+      return $entity->isNew() ? $access : $access->andIf($this->checkAccess($entity, 'view', $account));
     }
     return parent::checkAccess($entity, $operation, $account);
   }
@@ -86,8 +88,8 @@ class AimFactAccessControlHandler extends EntityAccessControlHandler implements 
   /**
    * Whether an account may trust facts in a scope.
    *
-   * The trust operation's check, for code that has a scope but no fact: a
-   * new fact starts trusted when its writer may trust it (ADR-0065).
+   * For code that has a scope but no fact: a new fact starts trusted when
+   * its writer may trust it (ADR-0065).
    *
    * @param \Drupal\Core\Session\AccountInterface $account
    *   The account.
@@ -95,15 +97,33 @@ class AimFactAccessControlHandler extends EntityAccessControlHandler implements 
    *   The scope ID.
    *
    * @return bool
-   *   TRUE with administer aim, review aim facts or the scope's trust
-   *   permission.
+   *   TRUE with administer aim or the scope's trust permission.
    */
   public function canApprove(AccountInterface $account, string $scope): bool {
     return $this->trustAccess($account, $scope)->isAllowed();
   }
 
   /**
-   * The trust operation's access result for a scope.
+   * Whether an account may review all of a scope's facts.
+   *
+   * By permission only: facts an account sees through its scope plugin (role
+   * visibility, access to the content) do not count.
+   *
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   The account.
+   * @param string $scope
+   *   The scope ID.
+   *
+   * @return bool
+   *   TRUE with administer aim, or the scope's view and trust permissions.
+   */
+  public function canReview(AccountInterface $account, string $scope): bool {
+    return $account->hasPermission($this->entityType->getAdminPermission())
+      || ($account->hasPermission('view ' . $scope . ' aim facts') && $this->canApprove($account, $scope));
+  }
+
+  /**
+   * The trust permission's access result for a scope.
    *
    * @param \Drupal\Core\Session\AccountInterface $account
    *   The account.
@@ -111,12 +131,10 @@ class AimFactAccessControlHandler extends EntityAccessControlHandler implements 
    *   The scope ID.
    *
    * @return \Drupal\Core\Access\AccessResultInterface
-   *   Allowed with administer aim, review aim facts or the scope's trust
-   *   permission.
+   *   Allowed with administer aim or the scope's trust permission.
    */
   protected function trustAccess(AccountInterface $account, string $scope): AccessResultInterface {
     return AccessResult::allowedIfHasPermission($account, 'trust ' . $scope . ' aim facts')
-      ->orIf(AccessResult::allowedIfHasPermission($account, 'review aim facts'))
       ->orIf(AccessResult::allowedIfHasPermission($account, $this->entityType->getAdminPermission()));
   }
 

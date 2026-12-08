@@ -166,7 +166,7 @@ failed recipe prints a long stack trace after the real error; the first
   fact (the recipe grants `access deepchat api` and `create site aim
   facts` to authenticated users only). A member's fact waits untrusted for
   review, since members have no trust permission; a writer who may trust
-  it (`administer aim`, `review aim facts`, `trust site aim facts`)
+  it (`administer aim`, `trust site aim facts`)
   starts it trusted, so the presenter's own fact is live at once
   ([ADR-0065](../../adr/resolved/0065-permissions-are-trust.md)).
 

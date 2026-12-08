@@ -162,8 +162,7 @@ Notes on diagram 1:
   it (`reject`, which extraction counts as blocked). It needs the grounded
   check's decision model, not the grounded check itself.
 - **Starting trust** (ADR-0065): trusted when the writer may trust facts in
-  the scope (`administer aim`, `review aim facts` or `trust {scope} aim
-  facts`), untrusted otherwise, or when the time check flagged it.
+  the scope (`administer aim` or `trust {scope} aim facts`), untrusted otherwise, or when the time check flagged it.
 - **Guardrails** run as an entity constraint on `text` (set
   `aim_write_guardrails`): at most 2000 characters and no HTML tags, stop
   threshold 1.0. They are deterministic, so they make no model call. A

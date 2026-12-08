@@ -113,7 +113,7 @@ names everything the tools check:
 | Scope | Permissions it can carry |
 | --- | --- |
 | `aim:recall` | `access mcp server`, `recall aim facts`, `view {scope} aim facts`, `view literals`, `view restricted literals`, `access content` (entity-scope facts follow access to their content) |
-| `aim:remember` | `access mcp server`, `remember aim facts`, `create {scope} aim facts`, `trust {scope} aim facts`, `review aim facts` |
+| `aim:remember` | `access mcp server`, `remember aim facts`, `create {scope} aim facts`, `trust {scope} aim facts` |
 
 Both also carry the user's non-admin roles, which the user scope's role
 visibility and `aim_brief`'s role facts read.

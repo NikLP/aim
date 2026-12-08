@@ -94,8 +94,8 @@ order.
       the same `replaces`, through the model and the approval card.
 - [ ] **2. `/review`, with Trust and Retire.** Lists facts waiting for
       trust, for people who may trust them. Never offered to the model.
-      Retire asks first. The facts listing's bulk actions already do both,
-      so this is convenience and can wait. Retire is on `administer aim`
+      Retire asks first. `/aim/review` already does Trust and the facts listing
+      does both, so this is convenience and can wait. Retire is on `administer aim`
       today; keep that.
 - [ ] **3. Offer it upstream**, once ours works: a way for a module to
       register chat commands, and direct calls shown in the transcript.

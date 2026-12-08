@@ -217,12 +217,12 @@ OpenBrain, an in-house second brain. His points, and where each landed:
       one importer feeding the existing ingest path (see "Ingestion"),
       to learn whether extraction copes with structured exhaust. Imports
       make the redaction item above urgent.
-- [ ] **Human curation of the trust gate.** The policy, `review aim
-      facts` and the `aim:status` count are built (ADR-0037 addendum), but
-      on this site no role holds `review aim facts` or any `trust {scope}
-      aim facts`. Decide the reviewer workflow before claiming
-      draft-to-trusted is a feature (the reason column is in TODO.md's
-      "Trust follow-ups").
+- [ ] **Human curation of the trust gate.** The permissions, the review
+      page (`/aim/review`) and the `aim:status` count are built (ADR-0065
+      addendum). Open: reviewers cannot reject, so an unwanted fact waits
+      until someone with `administer aim` retires it (the reason column is
+      in TODO.md's "Trust follow-ups"). Trigger: rejected facts piling up
+      in a real queue.
 - [ ] **Packaging.** Not a one-line installer. `drush aim:status` is the
       module-level health check; the recipe's `preflight/preflight.js`
       adds the demo's end-to-end checks. Heavy parts already swappable (`DecisionBackend`, Ollama
@@ -674,7 +674,7 @@ would bring each back. Nothing here is built.
       goes through an approval card, so the person still decides
       (ADR-0065: model checks only withhold trust, never grant it). Needs
       `aim_tool` tools to list untrusted facts and to trust/untrust them
-      (gated by `review aim facts` or the scope's trust permission, with a
+      (gated by the scope's view and trust permissions, with a
       Site Agent classification that always asks), plus a card listing
       the facts as `aim_remember`'s does. Cost is a model turn per batch.
       Trigger: a review queue long enough that a reviewer wants help
@@ -714,6 +714,10 @@ would bring each back. Nothing here is built.
       the grounded check: they would count as `PersonApproved`
       ([ADR-0067](adr/0067-person-approved-calls-skip-grounding.md)), and
       Site Agent's docs say the site can't tell that a person clicked.
+      Also (docs and code read 2026-12-08): it needs an OAuth scope per
+      role, and it shares `/mcp` and advertises every scope there, so a
+      client connecting only for memory would probably ask for the role
+      scope too and lose `aim_tool_oauth`'s AIM-only limit.
 - [ ] Read-only MCP connections from the consent screen (raised
       2026-10-30, from Nerra's per-connection "save knowledge" toggle). A
       "Let this assistant save facts" checkbox on simple_oauth's consent

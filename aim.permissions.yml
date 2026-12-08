@@ -10,7 +10,7 @@ ingest aim facts:
 
 review aim facts:
   title: 'Review AIM facts'
-  description: 'Trust and untrust facts in every scope via the bulk actions on the facts listing, without changing their text.'
+  description: 'Open the review page. It lists facts only in scopes where the role also has both the view and trust permissions.'
   restrict access: true
 
 permission_callbacks:

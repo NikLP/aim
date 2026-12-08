@@ -115,7 +115,6 @@ class Aim extends ScopeGranularityBase implements ScopeGranularityRoleInterface,
       $permissions = [
         'access mcp server',
         'remember aim facts',
-        'review aim facts',
       ];
       foreach ($scopes as $scope) {
         $permissions[] = $scope->getCreatePermission();

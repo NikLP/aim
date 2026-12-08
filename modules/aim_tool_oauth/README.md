@@ -45,5 +45,9 @@ let a role connect, grant it `access mcp server`, `grant simple_oauth codes`
 and the AIM permissions it should have; see
 [DEVELOPING.md](DEVELOPING.md#what-a-token-can-do).
 
+The client saves as the person who connected it. If they may trust facts in
+a scope, what the client saves there skips review too. To have its facts
+reviewed, connect it with an account that has no trust permission.
+
 Decision record: [ADR-0013](../../adr/resolved/0013-mcp-tool-exposure.md)'s OAuth
 addendum.

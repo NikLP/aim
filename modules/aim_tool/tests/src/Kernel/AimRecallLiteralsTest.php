@@ -398,7 +398,7 @@ class AimRecallLiteralsTest extends KernelTestBase {
   public function testWaitingForReview(): void {
     $this->found = new LiteralFindResult('none', [], 'chooser', 'chose_none');
     AimFact::load(1)->delete();
-    $reviewer = $this->createUser(['review aim facts'], 'reviewer');
+    $reviewer = $this->createUser(['view site aim facts', 'trust site aim facts'], 'reviewer');
     $waiting = fn (UserInterface $writer) => AimFact::create([
       'scope' => 'site',
       'text' => 'Closed in January.',

@@ -32,6 +32,14 @@ class AimFactViewsData extends EntityViewsData {
       ],
     ];
 
+    $data['aim_fact']['reviewable_scope'] = [
+      'title' => $this->t('Scopes the user may review'),
+      'help' => $this->t('Only facts in scopes the current user may both view and trust.'),
+      'filter' => [
+        'id' => 'aim_reviewable_scope',
+      ],
+    ];
+
     return $data;
   }
 

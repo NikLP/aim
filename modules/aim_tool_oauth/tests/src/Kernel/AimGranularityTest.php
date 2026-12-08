@@ -111,7 +111,7 @@ class AimGranularityTest extends KernelTestBase {
     $this->assertTrue($token->hasPermission('trust site aim facts'));
     // The scopes name these, but the user does not hold them.
     $this->assertFalse($token->hasPermission('create user aim facts'));
-    $this->assertFalse($token->hasPermission('review aim facts'));
+    $this->assertFalse($token->hasPermission('trust user aim facts'));
     // The user holds this, but it is not AIM's.
     $this->assertFalse($token->hasPermission('administer users'));
   }

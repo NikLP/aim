@@ -241,3 +241,26 @@ because the decision above does not use the word.
   so a merge can distort a trusted claim (the verifier and grounded check
   guard that) but cannot bring in a new one. A merge has no human gate
   either way (BACKLOG.md "Human gate on merges").
+
+## Addendum 2026-12-08: a review page, and what each permission means
+
+Reviewers without `administer aim` had no screen, and `review aim facts`
+meant "trust in every scope", which put user facts in the same checkbox as
+opening hours. Now:
+
+- `review aim facts` opens `/aim/review` and grants nothing else. It no
+  longer trusts facts or starts a writer's facts trusted (changes
+  decision 1).
+- The page lists a scope only to an account with both its `view` and
+  `trust` permissions.
+- Trusting or untrusting an existing fact also needs view access to it.
+
+Rejected: letting `trust` imply `view`. Trust is also how a writer's own
+facts skip review, so granting it for that would have shown them everyone's
+facts in the scope.
+
+An MCP token's `aim:remember` scope now carries the trust permissions its
+user holds ([ADR-0013](0013-mcp-tool-exposure.md)'s addendum), so "grants no
+trust permission" above no longer holds: an agent on a reviewer's token
+writes trusted facts. To keep an agent's facts in review, connect it as an
+account without trust.

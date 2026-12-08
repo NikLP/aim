@@ -8,6 +8,7 @@ use Drupal\Core\Config\Entity\ConfigEntityBundleBase;
 use Drupal\Core\Entity\Attribute\ConfigEntityType;
 use Drupal\Core\Entity\Routing\DefaultHtmlRouteProvider;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\aim\AimScopeAccessControlHandler;
 use Drupal\aim\AimScopeListBuilder;
 use Drupal\aim\Form\AimScopeDeleteForm;
 use Drupal\aim\Form\AimScopeForm;
@@ -37,6 +38,7 @@ use Drupal\aim\Form\AimScopeForm;
     'weight' => 'weight',
   ],
   handlers: [
+    'access' => AimScopeAccessControlHandler::class,
     'list_builder' => AimScopeListBuilder::class,
     'form' => [
       'add' => AimScopeForm::class,
