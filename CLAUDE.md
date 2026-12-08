@@ -239,7 +239,7 @@ duplicated here.
 
 `administer aim` (flat admin bypass, `restrict access: true`);
 `review aim facts` (`restrict access`; opens the review page at
-`/aim/review` and nothing else: it lists only scopes where the account also
+`/aim/review` and Site Agent's `/review` card, and nothing else: they list only scopes where the account also
 has both `view` and `trust`, ADR-0065's addendum);
 `ingest aim facts` (the Content > AIM > Ingest form at
 `/admin/content/aim-facts/ingest`, `restrict access: true`; opens the form
@@ -247,11 +247,11 @@ only, each fact also needs its scope's `create {scope} aim facts`, see
 [ADR-0016](adr/0016-document-ingestion-ui.md)).
 Per-scope, dynamically generated via `BundlePermissionHandlerTrait`:
 `view {scope} aim facts` / `create {scope} aim facts` /
-`trust {scope} aim facts` (`restrict access`; gates the custom `trust`
-entity access operation used only by the Trust/Untrust bulk actions, so
-a scope's reviewer can flip the `trusted` flag without update access to
-the fact's text; on an existing fact it also needs view access to that
-fact; retire/unretire stay on `administer aim`). Trust does not imply view:
+`trust {scope} aim facts` (`restrict access`; gates the custom `trust` and
+`retire` entity access operations used by the Trust, Untrust and Retire
+actions, so a scope's reviewer can accept or reject a fact without update
+access to its text; on an existing fact both also need view access to that
+fact; un-retire stays on `administer aim`). Trust does not imply view:
 it is also how a writer's own facts skip review.
 `administer aim` or the scope's trust permission starts a writer's fact
 trusted (`AimFactAccessControlHandler::canApprove()`): a site that wants no review grants the

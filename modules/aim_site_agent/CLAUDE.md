@@ -40,12 +40,16 @@ to `aim_site_agent`.
   tool (today: the date). **Values only**: anything that can be written
   once goes in the toolset prompt, which names this section by its
   heading. See [DEVELOPING.md](DEVELOPING.md).
-- Slash commands (`/brief`, `/clear`): `src/Hook/AimSiteAgentCommandHooks.php`
+- Slash commands (`/brief`, `/review`, `/clear`): `src/Hook/AimSiteAgentCommandHooks.php`
   lists them, `js/commands.js` runs them in the browser,
   `src/Controller/CommandController.php` returns a command's card
   (`templates/aim-site-agent-facts-card.html.twig`). **Never sent to the
   model.** The script leans on Site Agent internals, so recheck it in a
   browser after each Site Agent update. See [DEVELOPING.md](DEVELOPING.md).
+- Trust and Retire on `/review`'s card: the same template, script and
+  `FactController`, running aim's action plugins. Those don't check access:
+  **the routes do**, with the fact's `trust` and `retire` operations. See
+  [DEVELOPING.md](DEVELOPING.md).
 - The Edit button on a fact (the result card only; `/brief` is for reading):
   `templates/aim-site-agent-fact.html.twig`, `js/facts.js` and
   `src/Controller/FactController.php`. Wording only, on the fact's `update`

@@ -29,3 +29,13 @@ aim.ingest:
     _title: 'Ingest'
   requirements:
     _permission: 'ingest aim facts'
+
+# The Retire bulk action's confirmation, for both fact listings. The form
+# checks access to each fact.
+aim.fact.retire_multiple:
+  path: '/aim/review/retire'
+  defaults:
+    _form: '\Drupal\aim\Form\AimFactRetireMultipleForm'
+    _title: 'Retire facts'
+  requirements:
+    _permission: 'review aim facts+administer aim'

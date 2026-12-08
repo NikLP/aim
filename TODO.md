@@ -81,10 +81,11 @@ Commands open lists; buttons on each fact act on it, so nobody types a fact
 ID. All of it lives in `aim_site_agent`; no side pane, and the public
 chatbot is not involved. This is a smaller route to a console than
 [ADR-0029](adr/0029-context-carrying-turns.md)'s own UI and API (parked).
-The `/` menu, `/brief` (read-only), `/clear` and the saved-fact card's Edit
-button are built
+The `/` menu, `/brief` (read-only), `/review` (Trust and Retire), `/clear`
+and the saved-fact card's Edit button are built
 (aim_site_agent's [DEVELOPING.md](modules/aim_site_agent/DEVELOPING.md),
-"Slash commands" and "Editing a fact on a card"); the rest is in build
+"Slash commands", "Reviewing facts on a card" and "Editing a fact on a
+card"); the rest is in build
 order.
 
 - [ ] **1. Correct** (needs `replaces` on `aim_remember`, under Tools, ADR
@@ -92,12 +93,7 @@ order.
       fact supersedes the old one. It opens the fact's text in the card;
       saving is the confirmation. "The second one is wrong, it's January" in chat uses
       the same `replaces`, through the model and the approval card.
-- [ ] **2. `/review`, with Trust and Retire.** Lists facts waiting for
-      trust, for people who may trust them. Never offered to the model.
-      Retire asks first. `/aim/review` already does Trust and the facts listing
-      does both, so this is convenience and can wait. Retire is on `administer aim`
-      today; keep that.
-- [ ] **3. Offer it upstream**, once ours works: a way for a module to
+- [ ] **2. Offer it upstream**, once ours works: a way for a module to
       register chat commands, and direct calls shown in the transcript.
       Separate from the person-approved marker (site_agent#3638825).
 

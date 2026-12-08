@@ -85,11 +85,34 @@ output, which is written for the model.
 Tests: `tests/src/Kernel/CommandsTest.php` (access, what the card shows).
 The script has no automated test.
 
+## Reviewing facts on a card
+
+`/review` lists what the review page (`/aim/review`) does: untrusted, live
+facts in scopes the person may view and trust (`canReview()`), from
+`AimRecallService::waiting()`, oldest first, 5 per scope. Unlike the page it
+replaces literal tokens, leaves out a fact naming a literal the person can't
+read, and leaves out expired facts not swept yet. A line counts the waiting
+facts not shown and links to the page.
+
+Trust and Retire post to `/aim/site-agent/facts/{aim_fact}/trust` and
+`/retire` (CSRF header token; the fact's `trust` or `retire` access) with the
+`revision` on the card, and run the `aim_fact_trust` or `aim_fact_retire`
+action, which saves and writes the audit line. An `error` comes back as 409
+when the fact is already trusted or retired, or its wording has changed, so
+an old card can't undo another reviewer's decision.
+
+`js/facts.js` asks before retiring, with the focus on Cancel. The result
+replaces the buttons and takes the focus, so Tab goes on to the next fact. A
+saved-fact card in the same chat keeps saying "Waiting for review".
+
+Tests: `tests/src/Kernel/ReviewTest.php` (who is offered it, what is listed,
+both actions, refusals). The script has no automated test.
+
 ## Editing a fact on a card
 
-`/brief` and the result card both draw a fact with
+`/brief`, `/review` and the result card all draw a fact with
 `templates/aim-site-agent-fact.html.twig`, but only the result card passes
-an `edit_url`: `/brief` is for reading, so it doesn't invite edits. The Edit button is for wording
+an `edit_url`: `/brief` is for reading, and `/review` is for deciding. The Edit button is for wording
 only: the same fact, a new revision
 ([ADR-0064](../../adr/resolved/0064-revisions-for-fact-edits.md)). It shows
 when `FactController::editUrl()` returns a URL: `update` access on the fact

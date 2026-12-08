@@ -13,6 +13,8 @@
  * - groups: One per scope with facts, each with:
  *   - label: The scope's label.
  *   - facts: The facts, as aim-site-agent-fact.html.twig takes them.
+ * - more: A line about facts not listed, if any.
+ * - more_url: Where to see them, if anywhere.
  */
 #}
 <article class="site-agent-card aim-facts-card">
@@ -31,4 +33,12 @@
   {% else %}
     <p class="site-agent-card__description">{{ empty }}</p>
   {% endfor %}
+  {% if more %}
+    <p class="site-agent-card__description aim-facts-card__more">
+      {{ more }}
+      {% if more_url %}
+        <a href="{{ more_url }}" target="_blank" rel="noopener">{{ 'Open the review page'|t }}</a>
+      {% endif %}
+    </p>
+  {% endif %}
 </article>

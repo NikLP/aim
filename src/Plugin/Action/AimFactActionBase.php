@@ -53,7 +53,7 @@ abstract class AimFactActionBase extends ActionBase implements ContainerFactoryP
    * Returns the entity access operation this action requires.
    *
    * @return string
-   *   'update' by default; the trust/untrust actions use 'trust'.
+   *   'update' by default; trust and untrust use 'trust', retire 'retire'.
    */
   protected function accessOperation(): string {
     return 'update';

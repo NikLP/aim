@@ -1378,13 +1378,18 @@ via the container, so only a hand-constructed instance is affected).
   Delete. Only `administer aim` reaches it; reviewers have their own page:
 - `/aim/review` (View `views.view.aim_review`, gated `review aim facts`,
   linked in the user account menu) - facts waiting for review, oldest
-  first, or the trusted ones (Show filter), with bulk Trust and Untrust
-  only. Retired facts are left out. Views does not check access per row, so
+  first, or the trusted ones (Show filter), with bulk Trust, Untrust
+  and Retire. Retired facts are left out. Views does not check access per row, so
   the `aim_reviewable_scope` filter limits it to scopes where the user has
   both `view` and `trust` (`canReview()`); **keep that filter on any copy
   of the view**. Facts a user sees only through role visibility or access
-  to the content are not listed, though the Trust action would allow them.
-  There is no reject: retiring stays on `administer aim`.
+  to the content are not listed, though the actions would allow them.
+- Bulk Retire (both listings) goes to a confirmation at `/aim/review/retire`
+  (`AimFactRetireMultipleForm`). `RetireFactAction::executeMultiple()` only
+  stores the selection in the user's private tempstore, as core's delete
+  action does; `execute()` retires its one fact at once. Code that runs the
+  action on facts must use `execute()` and check the `retire` operation
+  first.
 - `/admin/content/aim-facts/{aim_fact}/edit` (`AimFactForm`,
   `administer aim`) - no "Create new revision" checkbox: a text change is
   always a new revision (see "Fact revisions"). The text field says when

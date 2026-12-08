@@ -10,6 +10,21 @@ aim_site_agent.command.brief:
     _auth: ['cookie']
     no_cache: TRUE
 
+# The same people as the review page at /aim/review, if they may review at
+# least one scope.
+aim_site_agent.command.review:
+  path: '/aim/site-agent/review'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\aim_site_agent\Controller\CommandController::review'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _permission: 'review aim facts'
+    _custom_access: '\Drupal\aim_site_agent\Controller\CommandController::reviewAccess'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+
 # The Edit button on a fact: GET reads the stored wording, POST saves it.
 aim_site_agent.fact.text:
   path: '/aim/site-agent/facts/{aim_fact}/text'
@@ -37,6 +52,41 @@ aim_site_agent.fact.save_text:
     _user_is_logged_in: 'TRUE'
     _csrf_request_header_token: 'TRUE'
     _entity_access: 'aim_fact.update'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+    parameters:
+      aim_fact:
+        type: 'entity:aim_fact'
+
+# The Trust and Retire buttons on /review's card.
+aim_site_agent.fact.trust:
+  path: '/aim/site-agent/facts/{aim_fact}/trust'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\aim_site_agent\Controller\FactController::trust'
+  requirements:
+    aim_fact: '\d+'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+    _entity_access: 'aim_fact.trust'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+    parameters:
+      aim_fact:
+        type: 'entity:aim_fact'
+
+aim_site_agent.fact.retire:
+  path: '/aim/site-agent/facts/{aim_fact}/retire'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\aim_site_agent\Controller\FactController::retire'
+  requirements:
+    aim_fact: '\d+'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+    _entity_access: 'aim_fact.retire'
   options:
     _auth: ['cookie']
     no_cache: TRUE

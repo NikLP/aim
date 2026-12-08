@@ -48,6 +48,14 @@ class AimSiteAgentCommandHooks {
         'url' => $brief->toString(),
       ];
     }
+    $review = Url::fromRoute('aim_site_agent.command.review');
+    if ($review->access()) {
+      $commands[] = [
+        'name' => 'review',
+        'description' => (string) $this->t('Review facts waiting to be trusted'),
+        'url' => $review->toString(),
+      ];
+    }
     $commands[] = [
       'name' => 'clear',
       'description' => (string) $this->t('Start a new chat'),

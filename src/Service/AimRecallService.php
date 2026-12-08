@@ -7,6 +7,7 @@ namespace Drupal\aim\Service;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\Query\QueryInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\aim\Entity\AimFact;
@@ -36,7 +37,7 @@ class AimRecallService {
    * @param \Drupal\literals\LiteralReader $literalReader
    *   The literals reader, for [literal:key] tokens in fact text.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager, for recent()'s listing.
+   *   The entity type manager, for recent() and waiting().
    */
   public function __construct(
     protected AimMemoryManager $manager,
@@ -249,17 +250,9 @@ class AimRecallService {
     if ($subjects === []) {
       return [];
     }
-    $storage = $this->entityTypeManager->getStorage('aim_fact');
-    $query = $storage->getQuery()
-      ->accessCheck(TRUE)
-      ->condition('scope', $scope)
-      ->condition('trusted', TRUE)
-      ->notExists('retired')
+    $query = $this->liveQuery($scope, TRUE)
       ->sort('created', 'DESC')
       ->sort('id', 'DESC');
-    $query->condition($query->orConditionGroup()
-      ->notExists('expires')
-      ->condition('expires', $this->time->getRequestTime(), '>'));
     if ($subjects !== NULL) {
       $query->condition('subject', $subjects, 'IN');
     }
@@ -267,6 +260,74 @@ class AimRecallService {
       $query->condition('user', (int) $user->id());
     }
 
+    $rows = $this->listRows($query, $limit);
+    $this->manager->logVerbose('Recent returned @count rows (scope @scope, limit @limit, uid @uid).', [
+      '@count' => count($rows),
+      '@scope' => $scope,
+      '@limit' => $limit,
+      '@uid' => $this->currentUser->id(),
+    ]);
+    return $rows;
+  }
+
+  /**
+   * Lists a scope's facts waiting for review, oldest first.
+   *
+   * Same rows and withholding as recent(), for untrusted facts. Only for a
+   * scope the current account may review: check canReview() first.
+   *
+   * @param string $scope
+   *   The scope to list.
+   * @param int $limit
+   *   Maximum number of rows.
+   *
+   * @return array{rows: array, total: int}
+   *   The rows, as recall() returns them with score NULL, and how many live
+   *   facts are waiting in the scope, withheld ones included.
+   */
+  public function waiting(string $scope, int $limit): array {
+    $query = $this->liveQuery($scope, FALSE)->sort('id');
+    return [
+      'rows' => $this->listRows($query, $limit),
+      'total' => (int) $this->liveQuery($scope, FALSE)->count()->execute(),
+    ];
+  }
+
+  /**
+   * Builds a query for a scope's facts that are neither retired nor expired.
+   *
+   * @param string $scope
+   *   The scope.
+   * @param bool $trusted
+   *   TRUE for trusted facts, FALSE for those waiting for review.
+   *
+   * @return \Drupal\Core\Entity\Query\QueryInterface
+   *   The query.
+   */
+  protected function liveQuery(string $scope, bool $trusted): QueryInterface {
+    $query = $this->entityTypeManager->getStorage('aim_fact')->getQuery()
+      ->accessCheck(TRUE)
+      ->condition('scope', $scope)
+      ->condition('trusted', (int) $trusted)
+      ->notExists('retired');
+    return $query->condition($query->orConditionGroup()
+      ->notExists('expires')
+      ->condition('expires', $this->time->getRequestTime(), '>'));
+  }
+
+  /**
+   * Builds the rows of a listing query, skipping facts withheld.
+   *
+   * @param \Drupal\Core\Entity\Query\QueryInterface $query
+   *   The query, sorted.
+   * @param int $limit
+   *   Maximum number of rows.
+   *
+   * @return array
+   *   The rows.
+   */
+  protected function listRows(QueryInterface $query, int $limit): array {
+    $storage = $this->entityTypeManager->getStorage('aim_fact');
     // Entity queries don't apply aim_fact's view access, so facts are
     // checked as they load; page on until the limit fills.
     $rows = [];
@@ -290,13 +351,6 @@ class AimRecallService {
         }
       }
     }
-
-    $this->manager->logVerbose('Recent returned @count rows (scope @scope, limit @limit, uid @uid).', [
-      '@count' => count($rows),
-      '@scope' => $scope,
-      '@limit' => $limit,
-      '@uid' => $this->currentUser->id(),
-    ]);
     return $rows;
   }
 

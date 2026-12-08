@@ -1,13 +1,15 @@
 /**
  * @file
- * The Edit button on a fact in Site Agent's chat.
+ * The buttons on a fact in Site Agent's chat.
  *
- * Opens the fact's stored text in its card and saves the new wording
- * directly: nothing reaches the model.
+ * Edit opens the fact's stored text in its card and saves the new wording.
+ * Trust and Retire, on /review's card, decide a fact waiting for review.
+ * All of it goes straight to the server: nothing reaches the model.
  */
 
 ((Drupal, once) => {
   let editors = 0;
+  let confirms = 0;
 
   /**
    * Requests JSON, failing with the server's own message when it gives one.
@@ -210,17 +212,142 @@
   }
 
   /**
-   * Makes the Edit buttons in Site Agent's chat work.
+   * Trusts or retires a fact and shows the result in place of its buttons.
+   *
+   * @param {HTMLElement} chat
+   *   The chat element.
+   * @param {HTMLElement} fact
+   *   The fact.
+   * @param {string} url
+   *   Where to post the decision.
+   * @param {HTMLButtonElement} button
+   *   The button pressed, which gets the focus back if it fails.
+   *
+   * @return {Promise<void>}
+   *   Resolves when done, whether it worked or not.
+   */
+  async function decide(chat, fact, url, button) {
+    const buttons = fact.querySelectorAll("button");
+    const setDisabled = (disabled) => {
+      buttons.forEach((element) => {
+        element.disabled = disabled;
+      });
+    };
+    const { aimFactReview: revision } = fact.querySelector(
+      "[data-aim-fact-review]",
+    ).dataset;
+    showError(fact, "");
+    setDisabled(true);
+    try {
+      const { result } = await post(url, { revision: Number(revision) });
+      // The fact can be on more than one card.
+      chat
+        .querySelectorAll(
+          `[data-aim-fact="${fact.dataset.aimFact}"] [data-aim-fact-review]`,
+        )
+        .forEach((actions) => {
+          const holder = actions.closest("[data-aim-fact]");
+          showError(holder, "");
+          holder.querySelector(".aim-fact__confirm")?.remove();
+          const note = create("p", "aim-fact__result", result);
+          // Takes the focus the button had: Tab goes on to the next fact.
+          note.tabIndex = -1;
+          actions.replaceWith(note);
+        });
+      fact.querySelector(".aim-fact__result").focus();
+    } catch (error) {
+      setDisabled(false);
+      showError(fact, error.message);
+      button.focus();
+    }
+  }
+
+  /**
+   * Asks before retiring a fact, in place of its buttons.
+   *
+   * @param {HTMLElement} chat
+   *   The chat element.
+   * @param {HTMLElement} fact
+   *   The fact.
+   * @param {HTMLButtonElement} button
+   *   Its Retire button.
+   */
+  function confirmRetire(chat, fact, button) {
+    const actions = button.closest("[data-aim-fact-review]");
+    confirms += 1;
+    const box = create("div", "aim-fact__confirm");
+    const question = create(
+      "p",
+      "site-agent-card__description",
+      Drupal.t(
+        "Retire this fact? Recall will never return it, and only an AIM administrator can bring it back.",
+      ),
+    );
+    question.id = `aim-fact-confirm-${confirms}`;
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-labelledby", question.id);
+    const choices = create("div", "site-agent-card__actions");
+    const retire = create(
+      "button",
+      "button button--danger button--small",
+      Drupal.t("Retire"),
+    );
+    retire.type = "button";
+    const cancel = create("button", "button button--small", Drupal.t("Cancel"));
+    cancel.type = "button";
+    choices.append(retire, cancel);
+    box.append(question, choices);
+
+    const close = () => {
+      box.remove();
+      showError(fact, "");
+      actions.hidden = false;
+      button.focus();
+    };
+    cancel.addEventListener("click", close);
+    retire.addEventListener("click", () =>
+      decide(chat, fact, button.dataset.aimFactRetire, retire),
+    );
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        // Neither the chat nor the admin navigation should act on it too.
+        event.stopPropagation();
+        if (!cancel.disabled) {
+          close();
+        }
+      }
+    });
+
+    showError(fact, "");
+    actions.hidden = true;
+    actions.after(box);
+    cancel.focus();
+  }
+
+  /**
+   * Makes the facts' buttons in Site Agent's chat work.
    *
    * @type {object}
    *
    * @prop {Function} attach
-   *   Listens for Edit on each chat, for cards added later too.
+   *   Listens for the buttons on each chat, for cards added later too.
    */
   Drupal.behaviors.aimSiteAgentFacts = {
     attach(context) {
       once("aim-facts", "[data-site-agent-chat]", context).forEach((chat) => {
         chat.addEventListener("click", (event) => {
+          const review = event.target.closest(
+            "[data-aim-fact-trust], [data-aim-fact-retire]",
+          );
+          if (review && !review.disabled) {
+            const reviewed = review.closest("[data-aim-fact]");
+            if (review.dataset.aimFactTrust) {
+              decide(chat, reviewed, review.dataset.aimFactTrust, review);
+            } else {
+              confirmRetire(chat, reviewed, review);
+            }
+            return;
+          }
           const button = event.target.closest("[data-aim-fact-edit]");
           if (!button || button.disabled) {
             return;

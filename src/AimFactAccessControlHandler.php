@@ -28,6 +28,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * The custom "trust" operation (trust/untrust bulk actions) needs "trust
  * {scope} aim facts" and view access to the fact, or the admin permission.
+ * The custom "retire" operation is the same check, so a reviewer can reject
+ * as well as accept. Un-retiring is an update.
  *
  * view additionally ORs in the fact's scope plugin's checkViewAccess()
  * (ADR-0025); a scope with no plugin has the flat permission alone. create
@@ -74,10 +76,10 @@ class AimFactAccessControlHandler extends EntityAccessControlHandler implements 
       }
       return $access->orIf(parent::checkAccess($entity, $operation, $account));
     }
-    if ($operation === 'trust') {
-      // Not a core operation: the trust/untrust bulk actions and the
-      // trusted field ask for it, so a per-scope reviewer can flip the
-      // trusted flag without gaining update access to the fact's text.
+    if ($operation === 'trust' || $operation === 'retire') {
+      // Not core operations: the bulk actions and the trusted field ask for
+      // them, so a per-scope reviewer can trust, untrust or retire a fact
+      // without gaining update access to its text.
       // Nobody approves what they cannot read, except their own new fact.
       $access = $this->trustAccess($account, $entity->bundle());
       return $entity->isNew() ? $access : $access->andIf($this->checkAccess($entity, 'view', $account));

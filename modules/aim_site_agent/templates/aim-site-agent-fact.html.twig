@@ -1,9 +1,9 @@
 {#
 /**
  * @file
- * One fact on a card, with its Edit button. Included by the fact cards.
+ * One fact on a card, with its buttons. Included by the fact cards.
  *
- * js/facts.js edits the fact through the data attributes.
+ * js/facts.js changes the fact through the data attributes.
  *
  * Available variables:
  * - fact: The fact, with:
@@ -12,6 +12,9 @@
  *   - details: One line about it.
  *   - edit_url: Where its text is read and saved, when the user may edit it.
  *   - view_url: Its page, when the card links to it.
+ *   - trust_url, retire_url: Where the review buttons post to, when the user
+ *     may use them.
+ *   - revision: The revision shown, with trust_url or retire_url.
  */
 #}
 <div class="aim-fact" data-aim-fact="{{ fact.id }}">
@@ -24,6 +27,16 @@
       {% endif %}
       {% if fact.view_url %}
         <a href="{{ fact.view_url }}" class="site-agent-card__view" data-site-agent-view target="_blank" rel="noopener">{{ 'View'|t }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if fact.trust_url or fact.retire_url %}
+    <div class="site-agent-card__actions" data-aim-fact-review="{{ fact.revision }}">
+      {% if fact.trust_url %}
+        <button type="button" class="button button--primary button--small" data-aim-fact-trust="{{ fact.trust_url }}" aria-label="{{ 'Trust fact @id'|t({'@id': fact.id}) }}">{{ 'Trust'|t }}</button>
+      {% endif %}
+      {% if fact.retire_url %}
+        <button type="button" class="button button--small" data-aim-fact-retire="{{ fact.retire_url }}" aria-label="{{ 'Retire fact @id'|t({'@id': fact.id}) }}">{{ 'Retire'|t }}</button>
       {% endif %}
     </div>
   {% endif %}

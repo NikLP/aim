@@ -92,3 +92,17 @@
   color: var(--sa-alert);
   font-size: 0.875rem;
 }
+
+.site-agent-chat .aim-facts-card__more {
+  margin: 1.25rem 0 0;
+}
+
+.site-agent-chat .aim-fact .aim-fact__result {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.site-agent-chat .aim-fact__confirm {
+  margin-top: 0.5rem;
+}

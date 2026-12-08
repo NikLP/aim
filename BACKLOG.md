@@ -218,11 +218,9 @@ OpenBrain, an in-house second brain. His points, and where each landed:
       to learn whether extraction copes with structured exhaust. Imports
       make the redaction item above urgent.
 - [ ] **Human curation of the trust gate.** The permissions, the review
-      page (`/aim/review`) and the `aim:status` count are built (ADR-0065
-      addendum). Open: reviewers cannot reject, so an unwanted fact waits
-      until someone with `administer aim` retires it (the reason column is
-      in TODO.md's "Trust follow-ups"). Trigger: rejected facts piling up
-      in a real queue.
+      page (`/aim/review`, Trust and Retire), Site Agent's `/review` and the
+      `aim:status` count are built (ADR-0065 addenda). Open: the reason
+      column (TODO.md's "Trust follow-ups").
 - [ ] **Packaging.** Not a one-line installer. `drush aim:status` is the
       module-level health check; the recipe's `preflight/preflight.js`
       adds the demo's end-to-end checks. Heavy parts already swappable (`DecisionBackend`, Ollama

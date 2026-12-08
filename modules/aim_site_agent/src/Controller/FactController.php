@@ -6,6 +6,7 @@ namespace Drupal\aim_site_agent\Controller;
 
 use Drupal\Component\Render\PlainTextOutput;
 use Drupal\Component\Serialization\Json;
+use Drupal\Core\Action\ActionManager;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
 use Drupal\aim\Entity\AimFact;
@@ -16,10 +17,12 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Edits a fact's wording from a card in the chat, without a model.
+ * Edits or reviews a fact from a card in the chat, without a model.
  *
- * For the wording of the same fact only: a text change saves a new revision
- * (ADR-0064). The routes check the fact's update access.
+ * An edit is for the wording of the same fact only: a text change saves a new
+ * revision (ADR-0064). Trust and Retire run aim's bulk actions, which don't
+ * check access themselves. The routes check the fact's update, trust or
+ * retire access.
  */
 final class FactController extends ControllerBase {
 
@@ -30,11 +33,15 @@ final class FactController extends ControllerBase {
    *   The memory manager, to validate, save and log the edit.
    * @param \Drupal\literals\LiteralReader $literalReader
    *   The literal reader, for the text a card shows.
+   * @param \Drupal\Core\Action\ActionManager $actionManager
+   *   The action manager, for aim's Trust and Retire actions.
    */
   public function __construct(
     private readonly AimMemoryManager $memoryManager,
     #[Autowire(service: 'literals.reader')]
     private readonly LiteralReader $literalReader,
+    #[Autowire(service: 'plugin.manager.action')]
+    private readonly ActionManager $actionManager,
   ) {}
 
   /**
@@ -127,6 +134,85 @@ final class FactController extends ControllerBase {
     return $this->respond([
       'text' => $this->literalReader->replaceTokens((string) $aim_fact->get('text')->value, $this->currentUser()),
     ]);
+  }
+
+  /**
+   * Gets the URL a fact's Trust or Retire button uses.
+   *
+   * @param \Drupal\aim\Entity\AimFact $fact
+   *   The fact.
+   * @param string $operation
+   *   The operation: "trust" or "retire".
+   *
+   * @return string|null
+   *   The URL, or NULL when the current user may not do it.
+   */
+  public static function reviewUrl(AimFact $fact, string $operation): ?string {
+    $url = Url::fromRoute('aim_site_agent.fact.' . $operation, ['aim_fact' => $fact->id()]);
+    return $fact->access($operation) ? $url->toString() : NULL;
+  }
+
+  /**
+   * Trusts a fact waiting for review.
+   *
+   * @param \Drupal\aim\Entity\AimFact $aim_fact
+   *   The fact.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The request: JSON with the "revision" the person read.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The "result" to show, or an "error".
+   */
+  public function trust(AimFact $aim_fact, Request $request): JsonResponse {
+    return $this->decide($aim_fact, $request, 'aim_fact_trust') ?? $this->respond(['result' => $this->t('Trusted')]);
+  }
+
+  /**
+   * Retires a fact waiting for review.
+   *
+   * @param \Drupal\aim\Entity\AimFact $aim_fact
+   *   The fact.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The request: JSON with the "revision" the person read.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The "result" to show, or an "error".
+   */
+  public function retire(AimFact $aim_fact, Request $request): JsonResponse {
+    return $this->decide($aim_fact, $request, 'aim_fact_retire') ?? $this->respond(['result' => $this->t('Retired')]);
+  }
+
+  /**
+   * Runs an action on a fact, if it is still the one the person read.
+   *
+   * The card can be old: someone else may have reviewed or reworded the fact.
+   *
+   * @param \Drupal\aim\Entity\AimFact $fact
+   *   The fact.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The request.
+   * @param string $action
+   *   The action plugin's ID.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse|null
+   *   The refusal, or NULL when the action ran.
+   */
+  private function decide(AimFact $fact, Request $request, string $action): ?JsonResponse {
+    $data = Json::decode((string) $request->getContent());
+    if (!is_array($data) || !is_int($data['revision'] ?? NULL)) {
+      return $this->respond(['error' => $this->t('The request could not be read.')], 400);
+    }
+    if (!$fact->get('retired')->isEmpty()) {
+      return $this->respond(['error' => $this->t('This fact has already been retired.')], 409);
+    }
+    if ($fact->get('trusted')->value) {
+      return $this->respond(['error' => $this->t('This fact has already been trusted.')], 409);
+    }
+    if ($data['revision'] !== (int) $fact->getRevisionId()) {
+      return $this->respond(['error' => $this->t('The wording of this fact has changed. Run /review again to see it.')], 409);
+    }
+    $this->actionManager->createInstance($action)->execute($fact);
+    return NULL;
   }
 
   /**

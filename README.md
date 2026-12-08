@@ -132,11 +132,13 @@ role, user, case or entity.
 | Review other people's facts | `review aim facts`, plus both `view` and `trust` for each scope they review |
 | Use the memory tools in Site Agent | `use memory toolset`, plus the rows above |
 | Connect Claude or another MCP client | `access mcp server` and `grant simple_oauth codes`, plus the rows above |
-| Edit, retire or delete facts | `administer aim` |
+| Edit, un-retire or delete facts | `administer aim` |
 
 Reviewers work at `/aim/review`, linked in the user account menu. It shows
-only the scopes they may both view and trust. There is no reject: someone
-with `administer aim` retires an unwanted fact.
+only the scopes they may both view and trust. They trust a fact to accept it
+or retire it to reject it. Retiring asks first, because only someone with
+`administer aim` can bring a fact back. In Site Agent's chat, `/review` shows
+the oldest waiting facts with the same two choices.
 
 `view user aim facts` shows facts about every user. To let a role see facts
 about some people only, leave it off and use the role visibility settings on

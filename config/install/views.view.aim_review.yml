@@ -34,6 +34,7 @@ display:
           selected_actions:
             - aim_fact_trust
             - aim_fact_untrust
+            - aim_fact_retire
         text:
           id: text
           table: aim_fact

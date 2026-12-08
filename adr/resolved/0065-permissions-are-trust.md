@@ -264,3 +264,15 @@ user holds ([ADR-0013](0013-mcp-tool-exposure.md)'s addendum), so "grants no
 trust permission" above no longer holds: an agent on a reviewer's token
 writes trusted facts. To keep an agent's facts in review, connect it as an
 account without trust.
+
+## Addendum 2026-12-08: reviewers can reject
+
+Whoever may trust an existing fact may also retire it (the `retire` access
+operation, the same check as `trust`), so a reviewer can clear a queue. They
+could already untrust it, which hides it from recall too. Un-retiring, editing
+and deleting stay on `administer aim`: un-retiring can bring back a fact that
+was replaced. Retiring asks first, since a reviewer can't undo it.
+
+Rejected: a separate retire permission per scope. It would add five
+checkboxes for little extra control. Cost: a role can't trust without being
+able to retire.
