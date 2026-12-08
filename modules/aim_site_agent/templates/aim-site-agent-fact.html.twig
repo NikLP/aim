@@ -1,0 +1,30 @@
+{#
+/**
+ * @file
+ * One fact on a card, with its Edit button. Included by the fact cards.
+ *
+ * js/facts.js edits the fact through the data attributes.
+ *
+ * Available variables:
+ * - fact: The fact, with:
+ *   - id: Its ID.
+ *   - text: Its text, literal tokens replaced.
+ *   - details: One line about it.
+ *   - edit_url: Where its text is read and saved, when the user may edit it.
+ *   - view_url: Its page, when the card links to it.
+ */
+#}
+<div class="aim-fact" data-aim-fact="{{ fact.id }}">
+  <p class="site-agent-card__subject" data-aim-fact-text>{{ fact.text }}</p>
+  <p class="site-agent-card__description">{{ fact.details }}</p>
+  {% if fact.edit_url or fact.view_url %}
+    <div class="site-agent-card__actions" data-aim-fact-actions>
+      {% if fact.edit_url %}
+        <button type="button" class="button button--small" data-aim-fact-edit="{{ fact.edit_url }}" aria-label="{{ 'Edit fact @id'|t({'@id': fact.id}) }}">{{ 'Edit'|t }}</button>
+      {% endif %}
+      {% if fact.view_url %}
+        <a href="{{ fact.view_url }}" class="site-agent-card__view" data-site-agent-view target="_blank" rel="noopener">{{ 'View'|t }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

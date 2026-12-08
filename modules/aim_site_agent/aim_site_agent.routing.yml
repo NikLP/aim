@@ -9,3 +9,37 @@ aim_site_agent.command.brief:
   options:
     _auth: ['cookie']
     no_cache: TRUE
+
+# The Edit button on a fact: GET reads the stored wording, POST saves it.
+aim_site_agent.fact.text:
+  path: '/aim/site-agent/facts/{aim_fact}/text'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\aim_site_agent\Controller\FactController::text'
+  requirements:
+    aim_fact: '\d+'
+    _user_is_logged_in: 'TRUE'
+    _entity_access: 'aim_fact.update'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+    parameters:
+      aim_fact:
+        type: 'entity:aim_fact'
+
+aim_site_agent.fact.save_text:
+  path: '/aim/site-agent/facts/{aim_fact}/text'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\aim_site_agent\Controller\FactController::saveText'
+  requirements:
+    aim_fact: '\d+'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+    _entity_access: 'aim_fact.update'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+    parameters:
+      aim_fact:
+        type: 'entity:aim_fact'

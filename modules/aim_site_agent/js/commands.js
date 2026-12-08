@@ -3,8 +3,8 @@
  * Slash commands in Site Agent's chat.
  *
  * Typing "/" in the message field opens a menu of commands. A command runs
- * here and is never sent to the model; any other message goes to the chat
- * as usual. Site Agent has no API for this, so the script listens on the
+ * here and is never sent to the model, nor is a lone "/word" that is no
+ * command, most likely a typo; any other message goes to the chat as usual. Site Agent has no API for this, so the script listens on the
  * chat element in the capture phase, ahead of the chat's own listeners, and
  * uses the chat object on it (element.siteAgentChat). Recheck it after a
  * Site Agent update.
@@ -29,6 +29,7 @@
       this.input = this.chat.input;
       this.matches = [];
       this.active = 0;
+      this.unknown = false;
       this.running = false;
 
       this.menu = document.createElement("div");
@@ -50,7 +51,7 @@
       );
       this.menu.addEventListener("click", (event) => {
         const option = event.target.closest('[role="option"]');
-        if (option) {
+        if (option && option.dataset.index) {
           this.run(this.matches[Number(option.dataset.index)]);
         }
       });
@@ -60,6 +61,8 @@
 
     /**
      * Shows the commands that start with what is typed, or closes the menu.
+     *
+     * A "/word" no command starts with gets a line saying so.
      */
     update() {
       const typed = this.input.value.match(/^\/([a-z]*)$/i);
@@ -68,6 +71,7 @@
             command.name.startsWith(typed[1].toLowerCase()),
           )
         : [];
+      this.unknown = !this.matches.length && this.isUnknown();
       this.active = 0;
       this.render();
     }
@@ -77,7 +81,29 @@
      */
     close() {
       this.matches = [];
+      this.unknown = false;
       this.render();
+    }
+
+    /**
+     * Whether the field holds only a "/word" that is no command.
+     *
+     * A path with a second slash, or more words, is an ordinary message.
+     *
+     * @return {boolean}
+     *   TRUE if it does.
+     */
+    isUnknown() {
+      return /^\/[\w-]*$/.test(this.input.value.trim()) && !this.current();
+    }
+
+    /**
+     * Says there is no such command, leaving the text to be corrected.
+     */
+    refuse() {
+      this.unknown = true;
+      this.render();
+      Drupal.announce(Drupal.t("No such command"), "assertive");
     }
 
     /**
@@ -102,7 +128,16 @@
           return option;
         }),
       );
-      this.menu.hidden = !this.matches.length;
+      if (this.unknown) {
+        const note = document.createElement("div");
+        note.className = "site-agent-composer__item aim-commands__unknown";
+        note.setAttribute("role", "option");
+        note.setAttribute("aria-disabled", "true");
+        note.setAttribute("aria-selected", "false");
+        note.textContent = Drupal.t("No such command");
+        this.menu.append(note);
+      }
+      this.menu.hidden = !this.matches.length && !this.unknown;
       if (this.matches.length) {
         this.input.setAttribute(
           "aria-activedescendant",
@@ -140,10 +175,13 @@
       const open = this.matches.length > 0;
       if (event.key === "Enter" && !event.shiftKey) {
         const command = this.current();
-        if (!command) {
+        if (command) {
+          this.run(command);
+        } else if (this.isUnknown()) {
+          this.refuse();
+        } else {
           return;
         }
-        this.run(command);
       } else if (
         open &&
         (event.key === "ArrowDown" || event.key === "ArrowUp")
@@ -152,7 +190,7 @@
         this.active =
           (this.active + step + this.matches.length) % this.matches.length;
         this.render();
-      } else if (open && event.key === "Escape") {
+      } else if (!this.menu.hidden && event.key === "Escape") {
         this.close();
       } else {
         return;
@@ -162,19 +200,25 @@
     }
 
     /**
-     * Runs a command sent with the Send button.
+     * Runs or refuses a command sent with the Send button.
      *
      * @param {SubmitEvent} event
      *   The event.
      */
     onSubmit(event) {
-      const command =
-        event.target === this.chat.form ? this.current() : undefined;
-      if (command) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.run(command);
+      if (event.target !== this.chat.form) {
+        return;
       }
+      const command = this.current();
+      if (command) {
+        this.run(command);
+      } else if (this.isUnknown()) {
+        this.refuse();
+      } else {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
     }
 
     /**

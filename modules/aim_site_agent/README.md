@@ -18,8 +18,13 @@ chat. Part of [AIM](../../README.md).
   message field. `/brief` shows the newest facts about the site, your
   roles, you and ongoing work (needs the `recall aim facts` permission,
   and shows only facts you may view); `/clear` starts a new chat. The
-  assistant doesn't see a command or its card, and a card is gone when the
-  page reloads.
+  assistant doesn't see a command or its card, a mistyped command
+  isn't sent, and a card is gone when the page reloads.
+- **An Edit button on each fact** on the card shown after a save, for
+  people with `administer aim`. It corrects the wording and keeps the old
+  wording as a revision. If what is true has changed, save a new
+  fact instead and retire the old one. The assistant isn't told about an
+  edit; it gets the new wording the next time it recalls the fact.
 - **What each aim tool does**, so Site Agent knows which calls only read.
 
 ## Requirements

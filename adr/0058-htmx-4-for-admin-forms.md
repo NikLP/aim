@@ -17,8 +17,9 @@ themselves in JS, so they can be loaded as Drupal libraries.
 
 Core on this site (11.4) ships `Drupal\Core\Htmx` (the `Htmx` helper and
 `HtmxRequestInfoTrait`) alongside the existing `#ajax` system, which core
-keeps until contrib has migrated. Core's integration targets htmx 2; the
-move to htmx 4 is Drupal 12 work, and htmx 4 is still beta upstream.
+keeps until contrib has migrated. Core's integration targets htmx 2 (11.4.14
+bundles 2.0.10, though `core.libraries.yml` labels it 2.0.4); the move to
+htmx 4 is Drupal 12 work, and htmx 4 is still beta upstream.
 
 Aim's main risk is neglect ([TODO.md](../TODO.md)): review and admin steps
 that need extra clicks do not get done.
@@ -36,14 +37,28 @@ that need extra clicks do not get done.
   exactly. It drives real access, so saving on change with the result
   echoed back beats a Save button that can be forgotten. It is now part of
   an entity form, not a `ConfigFormBase`.
+- **The Edit button on a fact in Site Agent's chat** (added 2026-12-08;
+  `aim_site_agent`'s `js/facts.js`, 244 lines). Click-to-edit: `hx-get`
+  returns a Drupal form, `hx-post` returns the updated fact or the form
+  with its errors, and a form class replaces `FactController`'s JSON
+  endpoints. Core's htmx 2 is enough, so it does not wait for htmx 4.
+  Site Agent runs `Drupal.attachBehaviors()` on each card it adds, which
+  core's htmx behavior acts on (read in the code, not tried). Some JS or
+  extra care remains for Escape, focus, the "saved" announcement and the
+  same fact on several cards. Best done when another in-chat form
+  (Correct, `/review`) needs the same pattern; on its own it mostly moves
+  working code from JS to PHP.
 
 Not worth it: `AimScopeForm`'s plugin selector (a dependent sub-form swap
-that works with `#ajax` and is rarely used) and the `aim.settings` form
-(set once; auto-save gains nothing).
+that works with `#ajax` and is rarely used), the `aim.settings` form
+(set once; auto-save gains nothing), and `aim_site_agent`'s
+`js/commands.js` (keyboard handling and hooks into Site Agent's chat
+object, with one small fetch).
 
 ## Open questions
 
-- Which htmx version core 11.4 bundles.
+For the htmx 4 candidates; the Edit button needs none of these answered.
+
 - Whether htmx 4 can be added as a plain library and coexist with core's
   htmx 2 integration (its attributes, `drupalSettings` and the `Htmx`
   class may emit htmx 2 forms).

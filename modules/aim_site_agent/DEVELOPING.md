@@ -38,12 +38,19 @@ while the call runs. That includes the `ai_log` rows `ai_logging` writes
 for the grounding and time checks (`ai_log` is not an internal entity
 type), and the items card calls an entity with no published state
 "Published". `hook_preprocess_site_agent_items_result_card()` fixes both
-for an `aim_remember` record: only `aim_fact` items stay, each with status
-"Trusted" or "Waiting for review", the heading counts facts, and the
-draft rows, versions and Publish are dropped (a fact has nothing to
-publish). The View links (a fact's page is its edit form) stay only for
-an account with `administer aim`. Site Agent has no hook for either yet;
-upstream ask in TODO.md.
+for an `aim_remember` record: only `aim_fact` items stay, the heading
+counts facts, and the draft rows, versions and Publish are dropped (a fact
+has nothing to publish). Site Agent has no hook for either yet; upstream
+ask in TODO.md.
+
+The card renders with the suggestion
+`site_agent_items_result_card__aim_remember`, because Site Agent's item
+template has no place for a button. Each fact shows its full text (literal
+tokens replaced), ID, scope, and "Trusted" or "Waiting for review", with
+Edit (below) and, for an account with `administer aim`, View (a fact's
+page is its edit form). Keep the template's `data-site-agent-*`,
+`data-record` and `data-target` in step with Site Agent's
+`site-agent-items-result-card.html.twig` and `site-agent-card-item.html.twig`.
 
 Tests: `tests/src/Unit/AimSiteAgentCardTest.php` (suggestion, the facts
 and their detail line, other cards left alone, the result card).
@@ -60,8 +67,10 @@ Site Agent has no command API. What the script relies on:
 
 - **Capture-phase listeners** for `keydown` and `submit` on
   `[data-site-agent-chat]`, which run before the chat's own on the field
-  and form. Only an exact command, or one picked in the menu, is caught;
-  anything else goes to the model.
+  and form. Only an exact command, one picked in the menu, or a lone
+  `/word` that is no command is caught. The last is taken for a typo: the
+  menu says "No such command" and the text stays. Anything else, such as
+  `/node/5` or `/brief site`, goes to the model.
 - **`element.siteAgentChat`**: `input`, `form`, `busy`, `thread`,
   `newLink` (`/clear` clicks it), `addCard()`, `addNotice()`, `messages`,
   `scroller` and `empty`.
@@ -75,6 +84,36 @@ output, which is written for the model.
 
 Tests: `tests/src/Kernel/CommandsTest.php` (access, what the card shows).
 The script has no automated test.
+
+## Editing a fact on a card
+
+`/brief` and the result card both draw a fact with
+`templates/aim-site-agent-fact.html.twig`, but only the result card passes
+an `edit_url`: `/brief` is for reading, so it doesn't invite edits. The Edit button is for wording
+only: the same fact, a new revision
+([ADR-0064](../../adr/resolved/0064-revisions-for-fact-edits.md)). It shows
+when `FactController::editUrl()` returns a URL: `update` access on the fact
+(`administer aim`), and not retired. `js/facts.js` opens the box in the
+card; the model sees neither the edit nor the new wording until it recalls
+the fact again.
+
+Both routes are `/aim/site-agent/facts/{aim_fact}/text`:
+
+- **GET** returns the stored text and its revision ID. The card's own text
+  has `[literal:key]` tokens replaced, so saving that would write the
+  values into the fact.
+- **POST** (CSRF header token) takes `text` and `revision`, saves through
+  `AimMemoryManager::saveFact()` (which validates, so the guardrails run)
+  and returns the text to show, which the script puts on every card with
+  that fact. Unchanged text saves nothing. An `error` comes back as 409
+  when the fact's text has a newer revision or the fact is retired, and as
+  422 when the text is empty or refused.
+
+A save writes an audit line; a refused one writes a warning without the
+text.
+
+Tests: `tests/src/Kernel/FactEditTest.php` (access, tokens, the revision,
+refusals). `js/facts.js` has no automated test.
 
 ## The memory section of the system prompt
 

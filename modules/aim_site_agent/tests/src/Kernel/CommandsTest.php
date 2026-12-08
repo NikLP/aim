@@ -102,6 +102,12 @@ class CommandsTest extends AimKernelTestBase {
       $this->assertStringNotContainsString($hidden, $html);
     }
 
+    // The ID and day, and no Edit button even for someone who may edit.
+    $this->fact(['scope' => 'site', 'text' => 'Dated fact', 'asserted' => strtotime('2026-03-04 12:00 UTC')]);
+    $html = $this->brief($this->createUser(['recall aim facts', 'administer aim']));
+    $this->assertMatchesRegularExpression('/#\d+ 2026-03-04/', $html);
+    $this->assertStringNotContainsString('data-aim-fact-edit', $html);
+
     // Recall alone opens the command but shows no scope's facts.
     $html = $this->brief($this->createUser(['recall aim facts']));
     $this->assertStringNotContainsString('daily', $html);

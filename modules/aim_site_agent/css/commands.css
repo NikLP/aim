@@ -20,6 +20,12 @@
   color: var(--sa-ink-soft);
 }
 
+.site-agent-chat .aim-commands__unknown {
+  cursor: default;
+  color: var(--sa-ink-soft);
+  background: none;
+}
+
 .site-agent-chat .aim-facts-card__scope {
   margin: 0 0 0.5rem;
   color: var(--sa-ink-soft);
@@ -39,11 +45,11 @@
   margin: 0;
 }
 
-.site-agent-chat .aim-facts-card__facts p {
+.site-agent-chat .aim-fact p {
   margin: 0;
 }
 
-.site-agent-chat .aim-facts-card__facts .site-agent-card__description {
+.site-agent-chat .aim-fact .site-agent-card__description {
   color: var(--sa-ink-soft);
   font-size: 0.8125rem;
 }
@@ -53,4 +59,36 @@
   .site-agent-card__item
   + .site-agent-card__item {
   margin-top: 1.25rem;
+}
+
+/* The chat's own display rules would otherwise show them while editing. */
+.site-agent-chat .aim-fact > [hidden] {
+  display: none;
+}
+
+.site-agent-chat .aim-fact .site-agent-card__actions {
+  margin-top: 0.5rem;
+}
+
+.site-agent-chat .aim-fact__form {
+  margin: 0 0 0.5rem;
+}
+
+.site-agent-chat .aim-fact__field {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 0.375rem;
+  padding: 0.5rem 0.625rem;
+  resize: vertical;
+  color: var(--sa-ink);
+  border: 1px solid var(--sa-field-line);
+  border-radius: 0.5rem;
+  background: var(--sa-field);
+  font: 400 0.875rem/1.4 var(--sa-font);
+}
+
+.site-agent-chat .aim-facts-card .aim-fact__error {
+  margin: 0.5rem 0 0;
+  color: var(--sa-alert);
+  font-size: 0.875rem;
 }

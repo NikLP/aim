@@ -1,11 +1,13 @@
 commands:
   js:
     js/commands.js: {}
+    js/facts.js: {}
   css:
     component:
       css/commands.css: {}
   dependencies:
     - core/drupal
+    - core/drupal.announce
     - core/drupalSettings
     - core/once
     - site_agent/chat

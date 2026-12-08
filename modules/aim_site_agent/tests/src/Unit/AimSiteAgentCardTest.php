@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\aim_site_agent\Unit;
 
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Field\FieldItemListInterface;
+use Drupal\Core\Routing\UrlGeneratorInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\aim\Entity\AimFact;
 use Drupal\aim\Entity\AimScope;
 use Drupal\aim\Service\AimRememberService;
 use Drupal\aim_site_agent\Hook\AimSiteAgentHooks;
+use Drupal\literals\LiteralReader;
 use Drupal\site_agent\Entity\ToolCallInterface;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\Group;
@@ -108,18 +111,26 @@ class AimSiteAgentCardTest extends UnitTestCase {
     ];
     $this->hooks([], 'aim_remember', [3 => TRUE, 4 => FALSE])->preprocessSiteAgentItemsResultCard($variables);
     $this->assertSame(['aim_fact:3', 'aim_fact:4'], array_column($variables['items'], 'target'));
-    $this->assertSame(['Trusted', 'Waiting for review'], array_map('strval', array_column($variables['items'], 'status')));
-    $this->assertSame(['', ''], array_column($variables['items'], 'version'));
-    $this->assertSame([[], []], array_column($variables['items'], 'rows'));
-    $this->assertSame([NULL, NULL], array_column($variables['items'], 'view_url'));
+    $facts = array_column($variables['items'], 'fact');
+    $this->assertSame(['shown: Fact 3', 'shown: Fact 4'], array_column($facts, 'text'));
+    $this->assertSame(['#3 - scope: Case - Trusted', '#4 - scope: Case - Waiting for review'], array_column($facts, 'details'));
+    $this->assertSame([NULL, NULL], array_column($facts, 'view_url'));
+    $this->assertSame([NULL, NULL], array_column($facts, 'edit_url'));
 
-    // An aim administrator keeps the View links.
+    // An aim administrator gets the View links and Edit buttons.
     $admin = ['record' => 1, 'items' => $items];
     $this->hooks([], 'aim_remember', [3 => TRUE, 4 => FALSE], TRUE)->preprocessSiteAgentItemsResultCard($admin);
-    $this->assertSame(['/f/3', '/f/4'], array_column($admin['items'], 'view_url'));
+    $this->assertSame(['/f/3', '/f/4'], array_column(array_column($admin['items'], 'fact'), 'view_url'));
+    $this->assertSame(['/edit', '/edit'], array_column(array_column($admin['items'], 'fact'), 'edit_url'));
     $this->assertSame('2 facts saved', (string) $variables['heading']);
     $this->assertStringContainsString('waiting for review', (string) $variables['status']);
     $this->assertNull($variables['publish_url']);
+
+    $suggestions = [];
+    $this->hooks([], 'entity_save')->themeSuggestionsSiteAgentItemsResultCardAlter($suggestions, ['record' => 1]);
+    $this->assertSame([], $suggestions);
+    $this->hooks([])->themeSuggestionsSiteAgentItemsResultCardAlter($suggestions, ['record' => 1]);
+    $this->assertSame([AimSiteAgentHooks::RESULT_SUGGESTION], $suggestions);
 
     // Another tool's card is left alone.
     $other = ['record' => 1, 'heading' => '3 items written', 'items' => $items];
@@ -158,17 +169,28 @@ class AimSiteAgentCardTest extends UnitTestCase {
     $account = $this->createMock(UserInterface::class);
     $account->method('getDisplayName')->willReturn('Robin');
 
+    $entities = [];
+    foreach ($facts as $id => $trusted) {
+      $fields = [];
+      foreach (['trusted' => $trusted ? '1' : '0', 'text' => 'Fact ' . $id, 'retired' => ''] as $name => $value) {
+        $field = $this->createMock(FieldItemListInterface::class);
+        $field->method('getString')->willReturn($value);
+        $field->method('isEmpty')->willReturn($value === '');
+        $fields[] = [$name, $field];
+      }
+      $fact = $this->createMock(AimFact::class);
+      $fact->method('get')->willReturnMap($fields);
+      $fact->method('id')->willReturn($id);
+      $fact->method('bundle')->willReturn('case');
+      $fact->method('access')->willReturn($admin);
+      $entities[$id] = $fact;
+    }
+
     $storages = [
       'site_agent_tool_call' => [1 => $record],
       'aim_scope' => $scopes,
       'user' => [7 => $account],
-      'aim_fact' => array_map(function (bool $trusted): FieldableEntityInterface {
-        $field = $this->createMock(FieldItemListInterface::class);
-        $field->method('getString')->willReturn($trusted ? '1' : '0');
-        $fact = $this->createMock(FieldableEntityInterface::class);
-        $fact->method('get')->willReturnMap([['trusted', $field]]);
-        return $fact;
-      }, $facts),
+      'aim_fact' => $entities,
     ];
     $entity_type_manager = $this->createMock(EntityTypeManagerInterface::class);
     $entity_type_manager->method('getStorage')->willReturnCallback(function (string $entity_type_id) use ($storages) {
@@ -190,7 +212,16 @@ class AimSiteAgentCardTest extends UnitTestCase {
     $viewer = $this->createMock(AccountInterface::class);
     $viewer->method('hasPermission')->willReturnCallback(fn (string $permission): bool => $admin && $permission === 'administer aim');
 
-    $hooks = new AimSiteAgentHooks($entity_type_manager, $remember, $viewer);
+    $reader = $this->createMock(LiteralReader::class);
+    $reader->method('replaceTokens')->willReturnCallback(fn (string $text): string => 'shown: ' . $text);
+
+    $url_generator = $this->createMock(UrlGeneratorInterface::class);
+    $url_generator->method('generateFromRoute')->willReturn('/edit');
+    $container = new ContainerBuilder();
+    $container->set('url_generator', $url_generator);
+    \Drupal::setContainer($container);
+
+    $hooks = new AimSiteAgentHooks($entity_type_manager, $remember, $viewer, $reader);
     $hooks->setStringTranslation($this->getStringTranslationStub());
     return $hooks;
   }

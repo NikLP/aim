@@ -12,7 +12,7 @@
  * - empty: What to say when there are no facts.
  * - groups: One per scope with facts, each with:
  *   - label: The scope's label.
- *   - facts: The facts, each with its id, text and details (one line).
+ *   - facts: The facts, as aim-site-agent-fact.html.twig takes them.
  */
 #}
 <article class="site-agent-card aim-facts-card">
@@ -24,10 +24,7 @@
       <h4 class="aim-facts-card__scope">{{ group.label }}</h4>
       <ul class="aim-facts-card__facts">
         {% for fact in group.facts %}
-          <li data-aim-fact="{{ fact.id }}">
-            <p class="site-agent-card__subject">{{ fact.text }}</p>
-            <p class="site-agent-card__description">{{ fact.details }}</p>
-          </li>
+          <li>{% include '@aim_site_agent/aim-site-agent-fact.html.twig' with { fact: fact } only %}</li>
         {% endfor %}
       </ul>
     </section>

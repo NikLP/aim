@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Drupal\aim_site_agent\Hook;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\aim\Entity\AimFact;
 use Drupal\aim\Entity\AimScope;
 use Drupal\aim\Service\AimRememberService;
+use Drupal\aim_site_agent\Controller\FactController;
+use Drupal\literals\LiteralReader;
 use Drupal\site_agent\Entity\ToolCallInterface;
 use Drupal\user\UserInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Shows aim_remember's facts as a list on Site Agent's approval cards.
@@ -26,7 +29,8 @@ use Drupal\user\UserInterface;
  * fail (the model has no clock and can guess a year wrong). It
  * changes only how the card looks: the decision still covers the whole call
  * and the stored payload runs as is. Its result card lists only the facts
- * saved, as trusted or waiting for review.
+ * saved, as trusted or waiting for review, each with an Edit button for
+ * someone who may edit it.
  */
 class AimSiteAgentHooks {
 
@@ -38,6 +42,11 @@ class AimSiteAgentHooks {
   public const SUGGESTION = 'site_agent_card__aim_remember';
 
   /**
+   * The suggestion an aim_remember result card renders with.
+   */
+  public const RESULT_SUGGESTION = 'site_agent_items_result_card__aim_remember';
+
+  /**
    * Constructs the hook implementations.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
@@ -45,12 +54,16 @@ class AimSiteAgentHooks {
    * @param \Drupal\aim\Service\AimRememberService $rememberService
    *   The remember service, to read an end date as aim_remember will.
    * @param \Drupal\Core\Session\AccountInterface $currentUser
-   *   The account viewing a card, for the facts' View links.
+   *   The account viewing a card, for the facts' View links and text.
+   * @param \Drupal\literals\LiteralReader $literalReader
+   *   The literal reader, for the text a result card shows.
    */
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly AimRememberService $rememberService,
     private readonly AccountInterface $currentUser,
+    #[Autowire(service: 'literals.reader')]
+    private readonly LiteralReader $literalReader,
   ) {}
 
   /**
@@ -62,6 +75,10 @@ class AimSiteAgentHooks {
       self::SUGGESTION => [
         'base hook' => 'site_agent_card',
         'template' => 'site-agent-card--aim-remember',
+      ],
+      self::RESULT_SUGGESTION => [
+        'base hook' => 'site_agent_items_result_card',
+        'template' => 'site-agent-items-result-card--aim-remember',
       ],
       'aim_site_agent_facts_card' => [
         'variables' => ['heading' => '', 'empty' => '', 'groups' => []],
@@ -81,6 +98,21 @@ class AimSiteAgentHooks {
   public function themeSuggestionsSiteAgentCardAlter(array &$suggestions, array $variables): void {
     if (($variables['tool_id'] ?? '') === 'aim_remember') {
       $suggestions[] = self::SUGGESTION;
+    }
+  }
+
+  /**
+   * Implements hook_theme_suggestions_HOOK_alter() for the items result card.
+   *
+   * @param array $suggestions
+   *   The suggestions so far.
+   * @param array $variables
+   *   The card's variables.
+   */
+  #[Hook('theme_suggestions_site_agent_items_result_card_alter')]
+  public function themeSuggestionsSiteAgentItemsResultCardAlter(array &$suggestions, array $variables): void {
+    if ($this->isRemember($variables['record'] ?? NULL)) {
+      $suggestions[] = self::RESULT_SUGGESTION;
     }
   }
 
@@ -141,11 +173,7 @@ class AimSiteAgentHooks {
    */
   #[Hook('preprocess_site_agent_items_result_card')]
   public function preprocessSiteAgentItemsResultCard(array &$variables): void {
-    if (empty($variables['record'])) {
-      return;
-    }
-    $record = $this->entityTypeManager->getStorage('site_agent_tool_call')->load($variables['record']);
-    if (!$record instanceof ToolCallInterface || $record->getToolId() !== 'aim_remember') {
+    if (!$this->isRemember($variables['record'] ?? NULL)) {
       return;
     }
     $storage = $this->entityTypeManager->getStorage('aim_fact');
@@ -155,24 +183,46 @@ class AimSiteAgentHooks {
     foreach ($variables['items'] ?? [] as $item) {
       [$entity_type_id, $id] = explode(':', (string) ($item['target'] ?? ''), 2) + [1 => ''];
       $fact = $entity_type_id === 'aim_fact' ? $storage->load($id) : NULL;
-      if (!$fact instanceof FieldableEntityInterface) {
+      if (!$fact instanceof AimFact) {
         continue;
       }
       $trusted = (bool) $fact->get('trusted')->getString();
       $waiting += $trusted ? 0 : 1;
-      $item['status'] = $trusted ? $this->t('Trusted') : $this->t('Waiting for review');
-      $item['rows'] = [];
-      $item['version'] = '';
-      if (!$admin) {
-        $item['view_url'] = NULL;
-      }
-      $items[] = $item;
+      $scope = $this->entityTypeManager->getStorage('aim_scope')->load($fact->bundle());
+      $items[] = [
+        'target' => $item['target'],
+        'fact' => [
+          'id' => $fact->id(),
+          'text' => $this->literalReader->replaceTokens((string) $fact->get('text')->getString(), $this->currentUser),
+          'details' => implode(' - ', [
+            '#' . $fact->id(),
+            $this->t('scope: @scope', ['@scope' => $scope?->label() ?? $fact->bundle()]),
+            $trusted ? $this->t('Trusted') : $this->t('Waiting for review'),
+          ]),
+          'edit_url' => FactController::editUrl($fact),
+          'view_url' => $admin ? $item['view_url'] ?? NULL : NULL,
+        ],
+      ];
     }
     $variables['items'] = $items;
     $variables['heading'] = $items === [] ? $this->t('No facts saved') : $this->formatPlural(count($items), 'One fact saved', '@count facts saved');
     $variables['status'] = $waiting > 0 ? $this->t('Recall finds a fact waiting for review only once a reviewer trusts it.') : '';
     $variables['more'] = '';
     $variables['publish_url'] = NULL;
+  }
+
+  /**
+   * Whether a card's call record is an aim_remember call.
+   *
+   * @param int|string|null $id
+   *   The record's ID.
+   *
+   * @return bool
+   *   TRUE if it is.
+   */
+  private function isRemember(int|string|null $id): bool {
+    $record = $id ? $this->entityTypeManager->getStorage('site_agent_tool_call')->load($id) : NULL;
+    return $record instanceof ToolCallInterface && $record->getToolId() === 'aim_remember';
   }
 
   /**

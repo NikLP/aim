@@ -69,11 +69,7 @@ final class CommandController extends ControllerBase {
       if ($rows !== []) {
         $groups[] = [
           'label' => $scope->label(),
-          'facts' => array_map(fn (array $row): array => [
-            'id' => $row['id'],
-            'text' => $row['text'],
-            'details' => implode(' - ', $this->details($row, $user !== NULL)),
-          ], $rows),
+          'facts' => array_map(fn (array $row): array => $this->fact($row, $user !== NULL), $rows),
         ];
       }
     }
@@ -90,31 +86,51 @@ final class CommandController extends ControllerBase {
   }
 
   /**
-   * Lists a fact's details: its ID, subject and dates.
+   * Builds a fact as the card's template takes it.
    *
    * @param array $row
    *   A row from AimRecallService::recent().
+   * @param bool $own
+   *   Whether the fact is about the person.
+   *
+   * @return array
+   *   The fact's id, text and details. No edit_url: the brief is for reading.
+   */
+  private function fact(array $row, bool $own): array {
+    $fact = $this->entityTypeManager()->getStorage('aim_fact')->load($row['id']);
+    assert($fact instanceof AimFact);
+    return [
+      'id' => $row['id'],
+      'text' => $row['text'],
+      'details' => implode(' - ', $this->details($row, $fact, $own)),
+    ];
+  }
+
+  /**
+   * Lists a fact's details: its ID and date, subject and end date.
+   *
+   * @param array $row
+   *   A row from AimRecallService::recent().
+   * @param \Drupal\aim\Entity\AimFact $fact
+   *   The fact.
    * @param bool $own
    *   Whether the fact is about the person, so its subject goes unsaid.
    *
    * @return string[]
    *   The details.
    */
-  private function details(array $row, bool $own): array {
-    $details = [$this->t('fact @id', ['@id' => $row['id']])];
+  private function details(array $row, AimFact $fact, bool $own): array {
+    // The day it became true, or else the day it was recorded.
+    $details = ['#' . $row['id'] . ' ' . $this->day($row['asserted'] ?? $row['created'])];
     if (!$own && (string) $row['subject'] !== '') {
       $details[] = $this->t('subject: @subject', ['@subject' => $row['subject']]);
     }
-    $fact = $this->entityTypeManager()->getStorage('aim_fact')->load($row['id']);
-    if ($fact instanceof AimFact && !$fact->get('target_id')->isEmpty()) {
+    if (!$fact->get('target_id')->isEmpty()) {
       $details[] = $this->t('about: @type @id', [
         '@type' => $fact->get('target_type')->getString(),
         '@id' => $fact->get('target_id')->getString(),
       ]);
     }
-    $details[] = $row['asserted'] !== NULL
-      ? $this->t('true since @date', ['@date' => $this->day($row['asserted'])])
-      : $this->t('recorded @date', ['@date' => $this->day($row['created'])]);
     if ($row['expires_day'] !== NULL) {
       $details[] = $this->t('expires: @date', ['@date' => $row['expires_day']]);
     }

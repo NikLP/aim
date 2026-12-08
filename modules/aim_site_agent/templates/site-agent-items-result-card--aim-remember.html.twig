@@ -1,0 +1,32 @@
+{#
+/**
+ * @file
+ * The result card of an aim_remember call: each fact saved.
+ *
+ * A suggestion of site_agent's site-agent-items-result-card.html.twig. The
+ * data-site-agent-* attributes, data-record and data-target are that
+ * template's and its item template's: Site Agent's scripts read them.
+ *
+ * Available variables, besides site_agent_items_result_card's:
+ * - items: The facts, each with its target ("aim_fact:ID") and fact, as
+ *   aim-site-agent-fact.html.twig takes it.
+ *
+ * @see \Drupal\aim_site_agent\Hook\AimSiteAgentHooks
+ */
+#}
+<article class="site-agent-card site-agent-card--result aim-facts-card" data-site-agent-result data-record="{{ record }}" data-target="record:{{ record }}">
+  <header class="site-agent-card__header">
+    <h3 class="site-agent-card__title">{{ heading }}</h3>
+  </header>
+  {% if status %}
+    <p class="site-agent-card__status">{{ status }}</p>
+  {% endif %}
+  {% if stopped %}
+    <p class="site-agent-card__status">{{ stopped }}</p>
+  {% endif %}
+  {% for item in items %}
+    <section class="site-agent-card__item" data-site-agent-item data-target="{{ item.target }}">
+      {% include '@aim_site_agent/aim-site-agent-fact.html.twig' with { fact: item.fact } only %}
+    </section>
+  {% endfor %}
+</article>

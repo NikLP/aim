@@ -31,7 +31,8 @@ to `aim_site_agent`.
   model. The same class's `hook_preprocess_site_agent_items_result_card()`
   trims an `aim_remember` result card to its facts (Site Agent also lists
   the `ai_log` rows written during the call) and labels each trusted or
-  waiting for review instead of "Published". See
+  waiting for review instead of "Published"; it renders with
+  `templates/site-agent-items-result-card--aim-remember.html.twig`. See
   [DEVELOPING.md](DEVELOPING.md).
 - `src/Prompt/MemorySection.php` (tagged `site_agent.prompt_section` in
   `aim_site_agent.services.yml`) - a `## Memory: live values` section in
@@ -45,6 +46,11 @@ to `aim_site_agent`.
   (`templates/aim-site-agent-facts-card.html.twig`). **Never sent to the
   model.** The script leans on Site Agent internals, so recheck it in a
   browser after each Site Agent update. See [DEVELOPING.md](DEVELOPING.md).
+- The Edit button on a fact (the result card only; `/brief` is for reading):
+  `templates/aim-site-agent-fact.html.twig`, `js/facts.js` and
+  `src/Controller/FactController.php`. Wording only, on the fact's `update`
+  access. **Edit the stored text, never the card's**: the card's has
+  literal tokens replaced. See [DEVELOPING.md](DEVELOPING.md).
 
 What stays in `aim_tool`: `AimRemember::CALLERS` maps the `site_agent`
 invoker to the `site_agent:aim_remember` source by ID, with no dependency,
