@@ -10,19 +10,17 @@ to `aim_tool_oauth`.
 ## What lives here
 
 - `config/install/simple_oauth.oauth2_scope.aim_remember.yml` /
-  `aim_recall.yml` - two `oauth2_scope` entities with
-  `granularity_id: permission`, pointed at `aim_tool`'s
-  `remember aim facts`/`recall aim facts` permissions. A scope with no
-  granularity crashes `Oauth2ScopeProvider::getPermissions()` the moment
-  a real client completes the flow.
-- **No role scope ships here, by design.** The two shipped scopes are
-  permission-granularity, so a non-admin token lacks `access mcp server`,
-  `create {scope} aim facts` and the user's roles (the user-scope matrix
-  reads them). Sites add one role-granularity scope per role; clients
-  request it together with the aim scope. The role also needs
-  `grant simple_oauth codes`, or the consent screen fails. Retest scripts
-  live in `scripts/`. See
-  [DEVELOPING.md](DEVELOPING.md#role-scopes-for-non-admin-users).
+  `aim_recall.yml` - two `oauth2_scope` entities on the `aim` granularity.
+  A scope with no granularity crashes
+  `Oauth2ScopeProvider::getPermissions()` the moment a real client
+  completes the flow.
+- `src/Plugin/ScopeGranularity/Aim.php` - names every permission the recall
+  or remember tools check, plus all non-admin roles; `simple_oauth` keeps
+  only what the user holds, so no scope per role is needed. **A new
+  permission check in an `aim_tool` tool must be added here**, or it fails
+  over MCP only. Never add admin roles (the token becomes a full admin
+  token) or the client credentials grant (no user to limit it). See
+  [DEVELOPING.md](DEVELOPING.md#what-a-token-can-do).
 - `aim_tool_oauth.install` - `hook_install()`/`hook_uninstall()` set/unset
   `mcp_server_oauth` third-party settings (`authentication_mode:
   required`, `scopes`) on `aim_tool`'s own `mcp_tool_config` entities
@@ -40,7 +38,9 @@ to `aim_tool_oauth`.
   `mcp_server.settings:server_instructions`. A hook, not shipped config:
   that setting is `mcp_server`'s and per site, so shipping it would
   collide, and a rebuild lost it when it lived only in the database. The
-  demo pre-flight checks it arrives at the handshake.
+  demo pre-flight checks it arrives at the handshake. Its
+  `aim_scope_insert` hook clears cached token permissions, which do not
+  depend on the AIM scopes the granularity reads.
 
 ## Root `composer.json` workaround
 

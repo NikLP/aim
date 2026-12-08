@@ -1,0 +1,11 @@
+simple_oauth_scope_granularity.aim:
+  type: mapping
+  label: 'AIM granularity configuration'
+  mapping:
+    access:
+      type: string
+      label: 'Access'
+      constraints:
+        Choice:
+          - recall
+          - remember

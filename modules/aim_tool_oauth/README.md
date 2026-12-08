@@ -40,9 +40,10 @@ HTTPS exposure, client registration) is in
 Enabling the modules is only step 1: until the keys are set, every OAuth
 request fails with "You need to set the OAuth2 private key".
 
-Non-admin users need a role-granularity scope (one per role, added by the
-site) alongside `aim:recall`/`aim:remember`, and that role needs `access mcp server` and `grant simple_oauth codes`; see
-[DEVELOPING.md](DEVELOPING.md#role-scopes-for-non-admin-users).
+A token can do in AIM what its user can, and nothing else on the site. To
+let a role connect, grant it `access mcp server`, `grant simple_oauth codes`
+and the AIM permissions it should have; see
+[DEVELOPING.md](DEVELOPING.md#what-a-token-can-do).
 
 Decision record: [ADR-0013](../../adr/resolved/0013-mcp-tool-exposure.md)'s OAuth
 addendum.

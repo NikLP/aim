@@ -14,6 +14,6 @@ grant_types:
     status: true
 umbrella: false
 parent: null
-granularity_id: permission
+granularity_id: aim
 granularity_configuration:
-  permission: 'remember aim facts'
+  access: remember

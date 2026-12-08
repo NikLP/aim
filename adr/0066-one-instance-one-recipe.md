@@ -61,8 +61,8 @@ repeats them adds little.
   actions.
 - A token uid 1 authorizes keeps every permission (`Oauth2AccessPolicy`). That
   is acceptable for one owner while the site holds only their own notes. A
-  narrower owner role needs testing against a real connector, which may not
-  request a role scope.
+  narrower owner account needs no role scope since 2026-12-08 (ADR-0013's
+  addendum), but is untested with this recipe.
 - `extraction_prompt` still names all the scopes, so `aim:extract` and the
   Ingest form could propose one that's disabled. Not tested.
 - A persona skill is not the guarded assistant: over MCP it has no finder-first

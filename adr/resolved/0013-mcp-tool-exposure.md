@@ -429,3 +429,13 @@ Two more real bugs surfaced and were fixed getting there (a stale
 persisted `registration_endpoint`, and Funnel initially targeting the
 router's plain-HTTP entrypoint instead of its HTTPS one) - full runbook
 and gotchas live in that submodule's DEVELOPING.md, not duplicated here.
+
+**Addendum 2026-12-08: the scopes carry the user's AIM permissions.** The
+`permission` granularity above put one permission on a token, so only uid 1
+could connect without an extra OAuth scope per role, which a connector may
+not request. Both scopes now use `aim_tool_oauth`'s own `aim` granularity,
+which names every permission the tools check and all non-admin roles;
+`simple_oauth` keeps those the user holds. Carrying all of the user's
+permissions was rejected because a token is accepted site-wide. Detail in
+[aim_tool_oauth/DEVELOPING.md](../../modules/aim_tool_oauth/DEVELOPING.md)'s
+"What a token can do".

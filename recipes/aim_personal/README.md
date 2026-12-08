@@ -63,9 +63,9 @@ Then the parts a recipe can't do, which are site-specific:
 - **A token uid 1 authorizes keeps every permission.** `simple_oauth` lets
   uid 1 skip the narrowing a token's scopes normally apply. That is what
   makes this recipe simple, and it also means a leaked token is a
-  super-user token. An account with its own role and a role-granularity
-  scope would be narrower, but needs testing against a real connector,
-  which may not request that scope.
+  super-user token. Signing in with another account is narrower: its token
+  carries only that account's AIM permissions (see `aim_tool_oauth`'s
+  DEVELOPING.md, "What a token can do"). Not tested with this recipe.
 - **Extraction still knows five scopes.** `extraction_prompt` is unchanged,
   so `aim:extract` and the Ingest form can propose `site` or `role`, which
   are off here. Not tested; the MCP tools only offer the enabled scopes.

@@ -74,7 +74,7 @@ not something `aim`'s own `composer.json` should carry (it just
    each request's host (hit 2026-10-23 on a fresh install).
 4. Confirm `aim_tool_oauth`'s shipped config took: two `oauth2_scope`
    entities (`aim:remember`, `aim:recall`) with `granularity_id:
-   permission` set, pointed at `remember aim facts`/`recall aim facts`. A
+   aim` set (see "What a token can do"). A
    scope with no granularity crashes `Oauth2ScopeProvider::
    getPermissions()` the moment a real client completes the flow -
    surfaces client-side as a generic "couldn't connect", not a
@@ -102,62 +102,44 @@ not something `aim`'s own `composer.json` should carry (it just
    (including `registration_endpoint`) comes back `https://`, and a real
    `POST /oauth/register` returns a genuine `client_id`.
 
-## Role scopes for non-admin users
+## What a token can do
 
-`aim:recall` and `aim:remember` are permission-granularity: each puts one
-permission on the token and carries no role. Admins hide the consequences
-because they hold every permission. A non-admin MCP user gets:
+One endpoint and two scopes serve every user: a token can do in AIM what
+its user can, and nothing else. `simple_oauth` limits a token to what its
+scopes name AND what the user holds, so both shipped scopes use this
+module's `aim` granularity (`src/Plugin/ScopeGranularity/Aim.php`), which
+names everything the tools check:
 
-- **Connect fails** (403 on initialize): no aim scope carries
-  `access mcp server`.
-- **`aim_remember` is refused** ("No permission to create {scope}-scope
-  facts"): the token lacks `create {scope} aim facts`.
-- **`aim_recall` returns nothing for `scope=user`**: the role-visibility
-  matrix (`AimScopeUser`) reads `$account->getRoles()`, and the token's
-  roles are only what its scopes carry.
-- **A reviewer's writes wait for review**: a writer with a trust
-  permission starts facts trusted (ADR-0065), but the token lacks it. A
-  role-granularity scope (below) carrying a reviewer role fixes that too.
+| Scope | Permissions it can carry |
+| --- | --- |
+| `aim:recall` | `access mcp server`, `recall aim facts`, `view {scope} aim facts`, `view literals`, `view restricted literals`, `access content` (entity-scope facts follow access to their content) |
+| `aim:remember` | `access mcp server`, `remember aim facts`, `create {scope} aim facts`, `trust {scope} aim facts`, `review aim facts` |
 
-Fix: add a **role-granularity** scope per role that should use aim over
-MCP, at `/admin/config/people/simple_oauth/oauth2_scope`:
-`granularity_id: role`, `granularity_configuration: {role: <role id>}`,
-grant types `authorization_code` and `refresh_token`. The token then
-carries that real role, so its permissions apply and the matrix works.
+Both also carry the user's non-admin roles, which the user scope's role
+visibility and `aim_brief`'s role facts read.
 
-The role itself must hold `access mcp server`, `recall aim facts`/
-`remember aim facts`, `create {scope} aim facts` for the scopes it writes,
-and **`grant simple_oauth codes`**: without the last, the consent screen
-fails with "The 'grant simple_oauth codes' permission is required" and no
-code is issued. A user outside the role and lacking those permissions
-cannot connect (403 on initialize) even if the consent step passes.
+To let a role use aim over MCP, grant it `access mcp server`,
+`grant simple_oauth codes` (the consent screen refuses without it) and the
+aim permissions it should have. No OAuth scope per role is needed.
 
-Verified live 2026-10-15 (OAuth 2.1 PKCE script, throwaway roles/users/
-scopes, all deleted afterwards): a staff user connected, recalled own and a
-peer's user-scope facts (shared-role fallback) and remembered; a manager
-saw staff facts through the matrix (and none with the matrix emptied); a
-role scope without `aim:recall` was refused (-32603); aim scopes alone
-could not connect (403); a user with no role permissions got a token but
-403 on connect.
-
-- **No role scope ships with the module.** It ships no roles and role ids
-  are site-specific. The `aim_demo_library` recipe defines no custom roles
-  either.
-- **Clients request two scopes**: the role scope plus the matching aim
-  scope (`aim:recall` or `aim:remember`). Tools still require their aim
-  scope, so a role scope alone is rejected, and the permissions add up.
-- **Scopes narrow, never escalate**: a token's effective permissions are
-  the scope's permissions AND the user's own (tested live 2026-10-15: a
-  permission scope for `access mcp server` did not connect a user whose
-  roles lack it). Hence a role needs the permissions itself, and the role
-  scope is what carries them onto the token.
-- **Breadth**: a role scope grants everything the role can do. Exposure is
-  bounded to the MCP tools exposed.
-- **Rejected alternative**: having `AimScopeUser` look up the real user's
-  roles instead of the token's. Scopes would then stop limiting role
-  visibility.
-- A blocked call reaches the client as JSON-RPC -32603 "Internal server
-  error" (logged `insufficient_scope`), not a 403.
+- **A fixed list, not all the user's permissions**: `simple_oauth` accepts
+  a token on every route, not only `/mcp`. A new permission check in a tool
+  needs its permission added to the plugin, or it fails over MCP only.
+- **Admins are limited to the list too**, uid 1 excepted (`simple_oauth`
+  lets a token uid 1 authorized keep everything). Admin roles are left off
+  the token because one that carries an admin role gets every permission,
+  so `aim_brief` does not list an admin role's facts over MCP.
+- **`administer aim`, `edit literals` and `administer literals` are not
+  carried.** A user who relies on one of those instead of the create, view
+  or trust permissions has less over MCP than on the site.
+- **Never enable the client credentials grant on these scopes**: such a
+  token has no user to limit it, so it would get the whole list.
+- A tool call without the tool's scope is refused with a 403 and JSON-RPC
+  -32002 "Insufficient scope".
+- Tests: `AimGranularityTest`. For a real sign-in, `scripts/mcp-retest.mjs`
+  with a throwaway user from `scripts/mcp-retest-user.php` (last run
+  2026-12-08 as a content editor: connected, recalled and saved; a
+  recall-only token could not save, and `/admin/content` refused both).
 - Per-tool scope enforcement needs `mcp_server_oauth` 1.0.0-alpha3 or
   later. Since alpha3 (#3604069) it finds a tool's `mcp_tool_config`
   through the `mcpToolConfigId` that `mcp_server_tool_bridge` sets on each

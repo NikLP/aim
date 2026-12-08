@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\aim_tool_oauth\Hook;
 
+use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\aim_tool\AimScopeGuide;
 
@@ -17,9 +18,12 @@ class AimToolOauthHooks {
    *
    * @param \Drupal\aim_tool\AimScopeGuide $scopeGuide
    *   The scope guide.
+   * @param \Drupal\Core\Cache\CacheTagsInvalidatorInterface $cacheTagsInvalidator
+   *   The cache tags invalidator.
    */
   public function __construct(
     private readonly AimScopeGuide $scopeGuide,
+    private readonly CacheTagsInvalidatorInterface $cacheTagsInvalidator,
   ) {}
 
   /**
@@ -49,6 +53,19 @@ class AimToolOauthHooks {
     TEXT;
     $aim .= "\n" . $this->scopeGuide->guide();
     $instructions = ($instructions !== NULL && trim($instructions) !== '') ? $instructions . "\n\n" . $aim : $aim;
+  }
+
+  /**
+   * Implements hook_ENTITY_TYPE_insert() for aim_scope.
+   *
+   * The aim OAuth granularity lists permissions from the AIM scopes, but
+   * Simple OAuth caches a token's permissions without depending on them. An
+   * administrator's token would miss a new scope's permissions; for other
+   * users the role grant clears the cache.
+   */
+  #[Hook('aim_scope_insert')]
+  public function aimScopeInsert(): void {
+    $this->cacheTagsInvalidator->invalidateTags(['access_policies']);
   }
 
 }
