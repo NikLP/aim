@@ -15,6 +15,7 @@
         "drupal/tool": "^1.0.0-beta12"
     },
     "require-dev": {
+        "drupal/ai_deepchat": "^1.6@RC",
         "drupal/site_agent": "^1.0",
         "drupal/mcp_server": "^2.0.0-beta3",
         "drupal/mcp_server_tool_bridge": "^1.0.0-beta2",
@@ -23,6 +24,7 @@
         "e0ipso/simple_oauth_21": "^1.13.1"
     },
     "suggest": {
+        "drupal/ai_deepchat": "Required by aim_chatbot, whose chat block is its ai_chatbot module (moved out of drupal/ai, see https://www.drupal.org/node/3639424); composer cannot require it per submodule, so `composer require` it before `drush en aim_chatbot`.",
         "drupal/mcp_server_tool_bridge": "Required by aim_tool_oauth (with drupal/mcp_server ^2.0.0-beta3) to expose aim_tool over MCP; composer cannot require it per submodule, so `composer require` it before `drush en aim_tool_oauth`.",
         "drupal/ai_context": "Integration point for CCC to call aim's Tool API tools as curated policy; aim exposes no code path that requires it directly, see ADR-0008.",
         "drupal/queue_ui": "Adds an admin UI button to manually run the aim_consolidate queue worker without a shell, see CLAUDE.md's Consolidation section.",
