@@ -326,6 +326,7 @@ display:
           override: true
           sticky: true
           empty_table: true
+          class: ''
       row:
         type: fields
       query:

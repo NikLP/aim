@@ -7,6 +7,7 @@ namespace Drupal\aim;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Queue\DatabaseQueue;
@@ -252,7 +253,7 @@ final class AimStatusChecker {
     $facts = $this->database->select($entityType->getBaseTable(), 'f')
       ->fields('f', [$idKey, $langKey])
       ->execute()
-      ->fetchAll(\PDO::FETCH_NUM);
+      ->fetchAll(FetchAs::List);
     $known = [];
     foreach ($facts as $row) {
       $known["entity:aim_fact/$row[0]:$row[1]"] = TRUE;

@@ -35,12 +35,14 @@ aim.settings:
       type: string
       label: 'Grounded check: off, record (store the score only) or demote (also send a low-scoring fact to review)'
       constraints:
-        Choice: ['off', record, demote]
+        Choice:
+          choices: ['off', record, demote]
     time_check_mode:
       type: string
       label: 'Time check: off, flag (a fact true only for a date or period, with no expires, goes to review or back to its caller) or reject (also refused where no caller can be asked)'
       constraints:
-        Choice: ['off', flag, reject]
+        Choice:
+          choices: ['off', flag, reject]
     merge_prompt:
       type: string
       label: 'Merge writer prompt, used when the classifier is a decision model'
@@ -123,7 +125,8 @@ aim.activity_choice:
       type: string
       label: 'Backend: chat or decision'
       constraints:
-        Choice: [chat, decision]
+        Choice:
+          choices: [chat, decision]
     provider:
       type: string
       label: 'Provider plugin ID'

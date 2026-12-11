@@ -7,5 +7,6 @@ simple_oauth_scope_granularity.aim:
       label: 'Access'
       constraints:
         Choice:
-          - recall
-          - remember
+          choices:
+            - recall
+            - remember
