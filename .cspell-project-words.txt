@@ -73,6 +73,7 @@ localgov
 lowid
 luhn
 makerspace
+mandclu
 medin
 memlo
 memoire

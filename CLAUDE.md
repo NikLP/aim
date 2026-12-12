@@ -323,32 +323,41 @@ look at other roles when a permission check unexpectedly fails.
 
 ## Linting - run before calling PHP/JS/CSS work done
 
+The site has the `mandclu/ddev-module-developer` add-on, which mirrors
+drupal.org's GitLab CI template jobs. aim's remote is GitHub, where its
+`.gitlab-ci.yml` never runs, so these local checks are the only ones aim
+gets. Run the quick ones from the module directory (so the module's own
+`phpstan.neon` and `.cspell.json` are picked up):
+
 ```bash
-# phpcs
-ddev exec "cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/custom/aim --extensions=php,module,inc,install,test,profile,theme"
-
-# phpstan - pass -c explicitly, this command's cwd is the site root, not
-# the module directory, so the module's own phpstan.neon (its
-# ignoreErrors rules) is silently skipped without it
-ddev exec "cd /var/www/html && vendor/bin/phpstan analyse web/modules/custom/aim --memory-limit=512M -c web/modules/custom/aim/phpstan.neon"
-
-# cspell - run from the module dir so its .cspell.json (core's config +
-# .cspell-project-words.txt) is picked up
-ddev exec -d /var/www/html/web/modules/custom/aim "../../../core/node_modules/.bin/cspell --no-progress '**/*.{php,module,inc,install,yml,js,css,twig,md}'"
+cd web/modules/custom/aim
+ddev phpcs .
+ddev phpstan analyse .
+ddev eslint .
+ddev stylelint '**/*.css'   # needs the glob: given a directory it lints PHP as CSS
+ddev cspell .
+ddev checks-fixes .         # phpcbf, eslint --fix, stylelint --fix
 ```
 
-Run JS/CSS/spelling tools via core's pinned toolchain
-(`web/core/node_modules/.bin/<tool>`), not `npx` - `npx` can drift from
-whatever version CI pins. `ddev exec "cd web/core && yarn install
---immutable"` installs the exact pinned versions first (DDEV's
-`corepack_enable` already provides the pinned yarn). A genuine new
-project word goes in `.cspell-project-words.txt` (the file name
-drupal.org's CI template expects), one lowercase word per line, sorted.
+`ddev checks web/modules/custom/aim` runs all of them plus composer-lint
+and PHPUnit (about 6 minutes, mostly PHPUnit); keep it for before a
+release, not every change. It reports PHPUnit as failed while contrib
+dependencies trigger deprecations, even with every test passing. With no
+path it lints the whole site. ESLint/Stylelint use core's config because
+`web/core/node_modules` is installed (`ddev core-js-install`); without it
+they fall back to the add-on's own, which CI doesn't use.
 
-`vendor/bin/phpcs` only works through `ddev exec` (or inside the
-container) - the host has no `php` on `PATH`. Fix small findings (typos,
-style violations, a genuine new dictionary word) inline rather than
-queueing them.
+`preflight.js` is a Node CLI script, so it turns off the core ESLint
+rules that only suit browser JS (sequential `await`, dynamic `require`).
+The eval and ingest fixtures (`decision-eval-*.json`,
+`tests/ingest-test/`) are in `.cspell.json`'s `ignorePaths`: their
+British spellings, invented names and deliberate typos are test data. A
+genuine new project word goes in `.cspell-project-words.txt` (the file
+name drupal.org's CI template expects), one lowercase word per line,
+sorted.
+
+Fix small findings (typos, style violations, a genuine new dictionary
+word) inline rather than queueing them.
 
 ## Git
 

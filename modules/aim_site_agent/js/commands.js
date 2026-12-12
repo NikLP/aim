@@ -32,31 +32,31 @@
       this.unknown = false;
       this.running = false;
 
-      this.menu = document.createElement("div");
-      this.menu.className = "site-agent-composer__popover aim-commands";
-      this.menu.id = "aim-commands";
-      this.menu.setAttribute("role", "listbox");
-      this.menu.setAttribute("aria-label", Drupal.t("Commands"));
+      this.menu = document.createElement('div');
+      this.menu.className = 'site-agent-composer__popover aim-commands';
+      this.menu.id = 'aim-commands';
+      this.menu.setAttribute('role', 'listbox');
+      this.menu.setAttribute('aria-label', Drupal.t('Commands'));
       this.menu.hidden = true;
       this.input.parentElement.append(this.menu);
-      this.input.setAttribute("aria-controls", this.menu.id);
-      this.input.setAttribute("aria-autocomplete", "list");
+      this.input.setAttribute('aria-controls', this.menu.id);
+      this.input.setAttribute('aria-autocomplete', 'list');
 
-      this.input.addEventListener("input", () => this.update());
-      this.input.addEventListener("blur", () => this.close());
+      this.input.addEventListener('input', () => this.update());
+      this.input.addEventListener('blur', () => this.close());
       // Keeps the focus in the field, so its blur doesn't close the menu
       // before the click.
-      this.menu.addEventListener("mousedown", (event) =>
+      this.menu.addEventListener('mousedown', (event) =>
         event.preventDefault(),
       );
-      this.menu.addEventListener("click", (event) => {
+      this.menu.addEventListener('click', (event) => {
         const option = event.target.closest('[role="option"]');
         if (option && option.dataset.index) {
           this.run(this.matches[Number(option.dataset.index)]);
         }
       });
-      element.addEventListener("keydown", (event) => this.onKey(event), true);
-      element.addEventListener("submit", (event) => this.onSubmit(event), true);
+      element.addEventListener('keydown', (event) => this.onKey(event), true);
+      element.addEventListener('submit', (event) => this.onSubmit(event), true);
     }
 
     /**
@@ -103,7 +103,7 @@
     refuse() {
       this.unknown = true;
       this.render();
-      Drupal.announce(Drupal.t("No such command"), "assertive");
+      Drupal.announce(Drupal.t('No such command'), 'assertive');
     }
 
     /**
@@ -112,39 +112,39 @@
     render() {
       this.menu.replaceChildren(
         ...this.matches.map((command, index) => {
-          const option = document.createElement("div");
-          option.className = "site-agent-composer__item";
+          const option = document.createElement('div');
+          option.className = 'site-agent-composer__item';
           option.id = `aim-command-${command.name}`;
           option.dataset.index = String(index);
-          option.setAttribute("role", "option");
-          option.setAttribute("aria-selected", String(index === this.active));
-          const name = document.createElement("span");
-          name.className = "aim-commands__name";
+          option.setAttribute('role', 'option');
+          option.setAttribute('aria-selected', String(index === this.active));
+          const name = document.createElement('span');
+          name.className = 'aim-commands__name';
           name.textContent = `/${command.name}`;
-          const description = document.createElement("span");
-          description.className = "aim-commands__description";
+          const description = document.createElement('span');
+          description.className = 'aim-commands__description';
           description.textContent = command.description;
           option.append(name, description);
           return option;
         }),
       );
       if (this.unknown) {
-        const note = document.createElement("div");
-        note.className = "site-agent-composer__item aim-commands__unknown";
-        note.setAttribute("role", "option");
-        note.setAttribute("aria-disabled", "true");
-        note.setAttribute("aria-selected", "false");
-        note.textContent = Drupal.t("No such command");
+        const note = document.createElement('div');
+        note.className = 'site-agent-composer__item aim-commands__unknown';
+        note.setAttribute('role', 'option');
+        note.setAttribute('aria-disabled', 'true');
+        note.setAttribute('aria-selected', 'false');
+        note.textContent = Drupal.t('No such command');
         this.menu.append(note);
       }
       this.menu.hidden = !this.matches.length && !this.unknown;
       if (this.matches.length) {
         this.input.setAttribute(
-          "aria-activedescendant",
+          'aria-activedescendant',
           `aim-command-${this.matches[this.active].name}`,
         );
       } else {
-        this.input.removeAttribute("aria-activedescendant");
+        this.input.removeAttribute('aria-activedescendant');
       }
     }
 
@@ -173,7 +173,7 @@
         return;
       }
       const open = this.matches.length > 0;
-      if (event.key === "Enter" && !event.shiftKey) {
+      if (event.key === 'Enter' && !event.shiftKey) {
         const command = this.current();
         if (command) {
           this.run(command);
@@ -184,13 +184,13 @@
         }
       } else if (
         open &&
-        (event.key === "ArrowDown" || event.key === "ArrowUp")
+        (event.key === 'ArrowDown' || event.key === 'ArrowUp')
       ) {
-        const step = event.key === "ArrowDown" ? 1 : -1;
+        const step = event.key === 'ArrowDown' ? 1 : -1;
         this.active =
           (this.active + step + this.matches.length) % this.matches.length;
         this.render();
-      } else if (!this.menu.hidden && event.key === "Escape") {
+      } else if (!this.menu.hidden && event.key === 'Escape') {
         this.close();
       } else {
         return;
@@ -231,12 +231,12 @@
       if (this.chat.busy || this.running) {
         return;
       }
-      this.input.value = "";
+      this.input.value = '';
       // The chat resizes the field and updates its Send button on input.
-      this.input.dispatchEvent(new Event("input", { bubbles: true }));
+      this.input.dispatchEvent(new Event('input', { bubbles: true }));
       if (command.url) {
         this.addCard(command.url);
-      } else if (command.name === "clear") {
+      } else if (command.name === 'clear') {
         // The chat's own "New chat".
         this.chat.newLink.click();
       }
@@ -252,8 +252,8 @@
       const { thread } = this.chat;
       this.running = true;
       fetch(url, {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
       })
         .then((response) => {
           if (!response.ok) {
@@ -271,7 +271,7 @@
         })
         .catch(() => {
           this.showConversation();
-          this.chat.addNotice(Drupal.t("The command could not be run."));
+          this.chat.addNotice(Drupal.t('The command could not be run.'));
         })
         .finally(() => {
           this.running = false;
@@ -300,7 +300,7 @@
      * chat's "New chat" puts the layout back.
      */
     showConversation() {
-      this.chat.element.classList.remove("is-empty");
+      this.chat.element.classList.remove('is-empty');
       this.chat.empty.hidden = true;
     }
   }
@@ -316,7 +316,7 @@
   Drupal.behaviors.aimSiteAgentCommands = {
     attach(context) {
       const { commands } = drupalSettings.aimSiteAgent || {};
-      once("aim-commands", "[data-site-agent-chat]", context).forEach(
+      once('aim-commands', '[data-site-agent-chat]', context).forEach(
         (element) => {
           if (commands && element.siteAgentChat) {
             element.aimCommands = new Commands(element, commands);
