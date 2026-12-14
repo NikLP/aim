@@ -330,8 +330,8 @@ only work to do is listed here.
       data); attach a guardrail set to a Decision call and verify the
       built-in length/regex plugins run for it (then a separate set, not
       `aim_write_guardrails`). aim's `composer.json` requires `drupal/ai`
-      `^1.6` since 2026-10-30 (the Decision API); until 1.6.0 is tagged a
-      site needs `1.6.x-dev` (still untagged 2026-11-26).
+      `^1.6` since 2026-10-30 (the Decision API); until 1.6.0 stable a
+      site needs `^1.6@RC` (1.6.0-rc1 tagged 2026-12-14).
 - [ ] **Per-model thresholds and editable question text** for the decision
       backend (ADR-0021 decision 5; text hardcoded in `AimConsolidationService` and
       `AimGroundingChecker`).
