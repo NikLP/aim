@@ -21,10 +21,7 @@ specific_error_messages:
   AiRequestErrorException: ''
 llm_provider: '__default__'
 llm_model: ''
-llm_configuration:
-  max_tokens: 4096
-  temperature: 0.0
-  top_k: 0.0
+llm_configuration: {  }
 actions_enabled: {  }
 roles: {  }
 use_function_calling: false
