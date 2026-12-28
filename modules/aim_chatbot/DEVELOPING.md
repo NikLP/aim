@@ -15,13 +15,13 @@ current mechanism and
 for its history and alternatives considered.
 
 - The `ai_agents.ai_agent.aim_chatbot` config entity
-  (`guardrail_set: aim_write_guardrails`) with `tool:aim_recall` and
-  `tool:aim_remember` (`aim_tool`, through `tool_ai_connector`; function
-  names `tool__aim_recall`/`tool__aim_remember`). No scope lock: the tools
-  run as the visitor, so a role's scope permissions are what chat reaches
+  with `tool:aim_recall` (`aim_tool`, through `tool_ai_connector`; function
+  name `tool__aim_recall`). No scope lock: the tool
+  runs as the visitor, so a role's scope permissions are what chat reaches
   ([ADR-0062](../../adr/resolved/0062-chat-on-the-shared-tools.md)). Recall's 5-result
   limit is a `tool_usage_limits` `force_value` with `hide_property`.
-  `aim_remember` writes with source `chat:aim_remember` because its
+  Saving is a site's opt-in ([README.md](README.md)'s "Letting chat save
+  facts"): `tool:aim_remember` then writes with source `chat:aim_remember` because its
   invoker is `tool_ai_connector`; trust follows the visitor's permission
   (ADR-0065).
 - `ai_assistant_api.ai_assistant.aim_assistant` ships in this module's

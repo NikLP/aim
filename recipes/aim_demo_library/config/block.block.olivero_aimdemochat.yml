@@ -23,7 +23,7 @@ settings:
   default_username: Visitor
   use_avatar: 0
   default_avatar: ''
-  first_message: "Hi! I'm the Harbourside Library assistant. Ask me about opening hours, borrowing, membership, computers and Wi-Fi, meeting rooms, accessibility or regular children's events. If you tell me something new, I'll note it for staff to review."
+  first_message: "Hi! I'm the Harbourside Library assistant. Ask me about opening hours, borrowing, membership, computers and Wi-Fi, meeting rooms, accessibility or regular children's events."
   loading_message: Thinking...
   agent_delegation_message: ''
   stream: 0

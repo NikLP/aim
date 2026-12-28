@@ -667,6 +667,17 @@ would bring each back. Nothing here is built.
 
 ## Backlog - explicitly "wait for a trigger" per the docs' own framing
 
+- [ ] **Chat saving, if a site opts in (raised 2026-12-28).** Chat is
+      read-only by default (ADR-0062's addendum). Before relying on
+      opted-in saving:
+      - the agent has no date, so "closed until Friday" stalls or saves
+        with no `expires`. Branch `chatbot-today-date` (local, unmerged)
+        fixes it with a subscriber: 6/6 correct, 2026-12-06;
+      - it sometimes saves on the first turn and again after "yes, save
+        it"; check consolidation merges such duplicates;
+      - an end-of-session summary for the chat path (ADR-0029).
+      Trigger: a site that wants visitors to contribute facts in chat.
+
 - [ ] **Recheck `activities.grounding.max_questions` (raised
       2026-12-22).** 16 questions a call (8 facts with the time check on)
       was SubQ's limit in October; SubQ now accepts 256. Before raising it

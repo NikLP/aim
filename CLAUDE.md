@@ -137,7 +137,7 @@ than relying on the site shell's manifest.
 | Module | Purpose | Docs |
 | --- | --- | --- |
 | `aim` | Core - `aim_fact`/`aim_scope` entities, the scopes and their plugins (ADR-0063), `AimMemoryManager`, Guardrails wiring, vector search, admin UI, `aim:remember`/`aim:recall`/`aim:extract`/`aim:consolidate`/`aim:expire` Drush commands. | this file |
-| `aim_chatbot` | An `ai_agents` chat agent, assistant and block on `aim_tool`'s `aim_recall`/`aim_remember`; scope set by the visitor's permissions (ADR-0062) | [CLAUDE.md](modules/aim_chatbot/CLAUDE.md) |
+| `aim_chatbot` | An `ai_agents` chat agent, assistant and block on `aim_tool`'s `aim_recall`; read-only by default, `aim_remember` is a site's opt-in; scope set by the visitor's permissions (ADR-0062) | [CLAUDE.md](modules/aim_chatbot/CLAUDE.md) |
 | `aim_tool` | `#[ToolMethod]` tools (any scope, permission-gated) for chat (through `tool_ai_connector`), Tool API and, via `mcp_server_tool_bridge`, MCP | [CLAUDE.md](modules/aim_tool/CLAUDE.md) |
 | `aim_tool_oauth` | OAuth2 scopes + third-party settings so a remote MCP client with no Drupal session can authenticate | [CLAUDE.md](modules/aim_tool_oauth/CLAUDE.md) |
 | `aim_site_agent` | Puts `aim_tool`'s tools in `site_agent`'s chat: tool classifications, the Memory toolset, and an approval card for `aim_remember` that lists each fact | [CLAUDE.md](modules/aim_site_agent/CLAUDE.md) |

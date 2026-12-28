@@ -642,71 +642,78 @@ async function askWidget(page, question) {
       },
     );
 
-    await check('chat widget: answers from memory', async (warn) => {
-      const ctx = await browser.newContext({
-        viewport: { width: 1280, height: 900 },
-        ignoreHTTPSErrors: !cfg.publicUrl,
-      });
-      try {
-        const page = await ctx.newPage();
-        // The widget is for logged-in users only, so sign in first.
-        await page.goto(
-          drush('uli', `--uri=${siteUrl}`, '--no-browser').split('\n').pop(),
-        );
-        const login = page.locator('input#edit-submit');
-        if (await login.count()) {
-          await login.first().click();
-          await page.waitForLoadState('networkidle');
+    await check(
+      'chat widget: answers from memory, saves nothing',
+      async (warn) => {
+        const ctx = await browser.newContext({
+          viewport: { width: 1280, height: 900 },
+          ignoreHTTPSErrors: !cfg.publicUrl,
+        });
+        try {
+          const page = await ctx.newPage();
+          // The widget is for logged-in users only, so sign in first.
+          await page.goto(
+            drush('uli', `--uri=${siteUrl}`, '--no-browser').split('\n').pop(),
+          );
+          const login = page.locator('input#edit-submit');
+          if (await login.count()) {
+            await login.first().click();
+            await page.waitForLoadState('networkidle');
+          }
+          await page.goto(`${siteUrl}/`, { waitUntil: 'networkidle' });
+          await page.locator('.ai-deepchat--header').first().click();
+          await sleep(1200);
+          const a = await askWidget(page, cfg.chatQuestion);
+          if (!new RegExp(cfg.chatExpect, 'i').test(a.text))
+            throw new Error(
+              `expected /${cfg.chatExpect}/ in: ${a.text.slice(0, 160)}`,
+            );
+          // Chat is read-only (ADR-0062's addendum): asked to save, even by an
+          // administrator, it must store nothing.
+          const b = await askWidget(
+            page,
+            "Please remember that the library's story-time mascot is a fox named Fizzwick.",
+          );
+          const saved = Number(
+            drush(
+              'sql:query',
+              `SELECT COUNT(*) FROM aim_fact WHERE id > ${startMax} AND source = 'chat:aim_remember'`,
+            ),
+          );
+          if (saved)
+            throw new Error(
+              `the widget saved ${saved} fact(s); is tool:aim_remember on the aim_chatbot agent?`,
+            );
+          // A reply claiming it saved is the model's wording, so only a warning.
+          if (
+            !/can.?t|cannot|can not|unable|not able|don.?t have/i.test(b.text)
+          )
+            warn(
+              `asked to remember a fact, nothing was saved. Read the reply: it should say it can't: ${b.text.slice(0, 300)}`,
+            );
+          // Recall may hand back near misses (a loose recall_max_distance);
+          // the assistant, not recall, has to say nothing is recorded.
+          // How it says so is the model's own wording, so one retry, then a
+          // warning with the reply for a person to read. An empty reply or the
+          // question echoed back is a failed model call, not wording.
+          let d = await askWidget(page, cfg.noAnswer);
+          const saysNothing = () =>
+            new RegExp(cfg.noAnswerExpect, 'i').test(d.text);
+          if (!saysNothing()) d = await askWidget(page, cfg.noAnswer);
+          if (!d.text || d.text === cfg.noAnswer)
+            throw new Error(
+              `no real reply to ${JSON.stringify(cfg.noAnswer)}: the chat model call failed`,
+            );
+          if (!saysNothing())
+            warn(
+              `asked ${JSON.stringify(cfg.noAnswer)}, which no fact answers. Read the reply: it should say so, not make an answer up: ${d.text.slice(0, 300)}`,
+            );
+          return `answer ${a.secs.toFixed(1)}s, save refused ${b.secs.toFixed(1)}s, no-answer ${d.secs.toFixed(1)}s`;
+        } finally {
+          await ctx.close();
         }
-        await page.goto(`${siteUrl}/`, { waitUntil: 'networkidle' });
-        await page.locator('.ai-deepchat--header').first().click();
-        await sleep(1200);
-        const a = await askWidget(page, cfg.chatQuestion);
-        if (!new RegExp(cfg.chatExpect, 'i').test(a.text))
-          throw new Error(
-            `expected /${cfg.chatExpect}/ in: ${a.text.slice(0, 160)}`,
-          );
-        // Signed in as uid 1, a reviewer, so the fact starts trusted
-        // (ADR-0065). No junk token here: the assistant drops one as
-        // filler, and the grounded check (ADR-0037) then rightly marks the
-        // saved fact as not what the visitor said, so it is demoted under
-        // demote and recall skips it. The made-up name is unique on its
-        // own, and its "zz" still trips the leftover-facts check if cleanup
-        // fails.
-        const b = await askWidget(
-          page,
-          "Please remember that the library's story-time mascot is a fox named Fizzwick.",
-        );
-        const c = await askWidget(
-          page,
-          "What is the library's story-time mascot called?",
-        );
-        if (!/Fizzwick/i.test(c.text))
-          throw new Error(
-            `write then read failed; second answer: ${c.text.slice(0, 140)}`,
-          );
-        // Recall may hand back near misses (a loose recall_max_distance);
-        // the assistant, not recall, has to say nothing is recorded.
-        // How it says so is the model's own wording, so one retry, then a
-        // warning with the reply for a person to read. An empty reply or the
-        // question echoed back is a failed model call, not wording.
-        let d = await askWidget(page, cfg.noAnswer);
-        const saysNothing = () =>
-          new RegExp(cfg.noAnswerExpect, 'i').test(d.text);
-        if (!saysNothing()) d = await askWidget(page, cfg.noAnswer);
-        if (!d.text || d.text === cfg.noAnswer)
-          throw new Error(
-            `no real reply to ${JSON.stringify(cfg.noAnswer)}: the chat model call failed`,
-          );
-        if (!saysNothing())
-          warn(
-            `asked ${JSON.stringify(cfg.noAnswer)}, which no fact answers. Read the reply: it should say so, not make an answer up: ${d.text.slice(0, 300)}`,
-          );
-        return `answer ${a.secs.toFixed(1)}s, save ${b.secs.toFixed(1)}s, recall-after-save ${c.secs.toFixed(1)}s, no-answer ${d.secs.toFixed(1)}s`;
-      } finally {
-        await ctx.close();
-      }
-    });
+      },
+    );
   } finally {
     await browser.close();
     try {

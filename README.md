@@ -126,7 +126,7 @@ role, user, case or entity.
 
 | To let a role | Grant |
 | --- | --- |
-| Ask for facts in chat or over MCP | `recall aim facts`, and `view {scope} aim facts` for each scope |
+| Ask for facts in chat (which only answers, by default) or over MCP | `recall aim facts`, and `view {scope} aim facts` for each scope |
 | Save facts that wait for review | `remember aim facts`, and `create {scope} aim facts` |
 | Save facts that skip review | The same, plus `trust {scope} aim facts` |
 | Review other people's facts | `review aim facts`, plus both `view` and `trust` for each scope they review |

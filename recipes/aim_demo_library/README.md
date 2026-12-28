@@ -11,11 +11,10 @@ consolidation without any real data.
 - `recipe.yml`: site name and slogan, the chat assistant's persona
   (`aim_chatbot` agent and `aim_assistant`) and its tools
   (`aim_tool`'s `aim_recall`, limited to 5 results and returning exact
-  values too, and `aim_remember`), Olivero installed for the chat
+  values too; the chat cannot save), Olivero installed for the chat
   block,
-  `access deepchat api`, `recall aim facts`, `remember aim facts`,
-  `view`/`create site aim facts` and `view restricted literals` for
-  signed-in users,
+  `access deepchat api`, `recall aim facts`, `view site aim facts` and
+  `view restricted literals` for signed-in users,
   and `view literals` for everyone.
 - `config/block.block.olivero_aimdemochat.yml`: the chat block in Olivero,
   on `aim_assistant`, with the library's wording, signed-in-only
@@ -110,8 +109,11 @@ On a reinstall of this dev site skip steps 1-2: the code is already there.
    `/admin/config/aim/settings` (the recipe only sets the Recall maximum
    distance and Verifier threshold). The demo site's values are in its
    `demo/README.md` "Model settings".
-8. `drush uli` and ask the widget; it is hidden from anonymous visitors.
-9. For the MCP part of the demo and the pre-flight, set up OAuth per
+8. Give the staff role that saves facts (Site Agent, MCP) `remember aim
+   facts` and `create {scope} aim facts` for its scopes, `site` included:
+   the recipe grants neither to signed-in users.
+9. `drush uli` and ask the widget; it is hidden from anonymous visitors.
+10. For the MCP part of the demo and the pre-flight, set up OAuth per
    `aim_tool_oauth`'s [DEVELOPING.md](../../modules/aim_tool_oauth/DEVELOPING.md)
    "Setup". A recipe cannot do this part (site-specific key paths, the
    tunnel). In short:
@@ -163,12 +165,12 @@ failed recipe prints a long stack trace after the real error; the first
   (2026-11-12), the gate and finder values on `subq-snap-1.1`
   (2026-11-01). Re-check them if
   you change either model.
-- **Review gate by writer.** Any signed-in visitor can tell the chat a
-  fact (the recipe grants `access deepchat api` and `create site aim
-  facts` to authenticated users only). A member's fact waits untrusted for
-  review, since members have no trust permission; a writer who may trust
-  it (`administer aim`, `trust site aim facts`)
-  starts it trusted, so the presenter's own fact is live at once
+- **Chat is read-only; review gate by writer.** The widget answers and
+  saves nothing, whoever asks. Facts come in through Site Agent, MCP, the
+  ingest form or Drush. A writer without the scope's trust permission has
+  their fact wait for review; one who may trust it (`administer aim`,
+  `trust site aim facts`) starts it trusted, so the presenter's own fact is
+  live at once
   ([ADR-0065](../../adr/resolved/0065-permissions-are-trust.md)).
 
 ## Running the demo
@@ -184,7 +186,7 @@ configured model answers (whichever they are), that the thresholds were
 measured on those models, the vector index, the full OAuth handshake as Claude.ai does it (client
 registration, consent, PKCE), that the MCP server instructions carry aim's
 scope guide, the site, role, user and case scopes over MCP, save-then-search, and the chat
-widget in a real browser (answer, write-then-read, then "nothing recorded"
+widget in a real browser (answer, asked to save and saving nothing, then "nothing recorded"
 for a question with no fact), plus that anonymous visitors can't see or
 call the widget. It needs DDEV up, the configured AI providers
 reachable, and Playwright (set `PLAYWRIGHT_PATH`). A WARN line does not fail
@@ -201,7 +203,7 @@ questions and expected answers are in
 
 Facts added during a run stay until you reset. The chat widget is for
 logged-in users only (anonymous visitors don't see it and `/api/deepchat`
-returns 403), so the audience can't add facts through it. Return to the
+returns 403), and it can't save facts. Return to the
 starting state by reinstalling the site and following "Fresh install"
 above (the recipe is strict, so it will not re-apply over the manual model
 setup). A literal edited on stage is restored by the reinstall too.
@@ -215,15 +217,15 @@ setup). A literal edited on stage is restored by the reinstall too.
    - "Do you charge late fees?" (finds "overdue fines": meaning, not keywords)
    - "Can I bring my dog?"
    - "Do you have a cafe?" (it says it doesn't have that recorded)
-   - "We now have a cafe, open 10 to 3 every day." Then ask about the cafe
-     again. You are signed in as the admin, a reviewer, so the fact is
-     trusted the moment it is saved and recalled immediately.
-   - Optional, the review gate: in a private window sign in as a member
-     (any account without a trust permission; `ddev drush user:create
-     member --password=...`) and tell the chat a new fact. It says the
-     fact waits for staff review, and asking about it (as either account)
-     finds nothing. Trust it at `/admin/content/aim-facts` (Trusted filter,
-     Trust action) and ask again.
+   - "We now have a cafe, open 10 to 3 every day." (it says it can't
+     record that: the public chat only answers)
+   - Save it as staff instead: `ddev drush aim:remember "The library has a
+     cafe, open 10am to 3pm every day." --scope=site --uid=1`, or tell
+     Claude over MCP (step 3). Uid 1 may trust facts, so it is live at once:
+     ask the widget about the cafe again.
+   - Optional, the review gate: save a fact as an account that has `create
+     site aim facts` but no trust permission (`--uid=<their uid>`). Asking
+     about it finds nothing. Trust it at `/aim/review` and ask again.
    - "What is the capital of Australia?" (it stays on topic)
 2. **Under the hood.** Log in (`ddev drush uli --uri=<public URL>`)
    and open `/admin/content/aim-facts`: facts are content entities, with
@@ -288,13 +290,13 @@ not topics like opening hours, which vary by day.
 
 ### Be upfront about
 
-- It is a proof of concept. A member's chat fact waits for review, but a
-  reviewer's own fact is live at once. The grounded check ships off; in
+- It is a proof of concept. A fact from a writer without trust permission
+  waits for review, but a reviewer's own fact is live at once. The grounded check ships off; in
   `record` mode it only stores a score, in `demote` it sends a fact the
   source text doesn't state to review (it never trusts one).
 - The chat widget needs the `access deepchat api` permission, which only
-  authenticated users have (registration is admin-only). Anyone you give an
-  account can add held facts, so reset after a session.
+  authenticated users have (registration is admin-only). It cannot
+  add facts, so reset only after saving some another way.
 - Chat replies take about 6 seconds (a hosted model plus a memory lookup);
   MCP recall and the search itself take milliseconds.
 - The recall cutoff is a heuristic, calibrated per dataset. A question near

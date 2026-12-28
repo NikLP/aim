@@ -9,7 +9,7 @@ submodules; this file only covers what is specific to `aim_tool`.
 ## Permissions
 
 `remember aim facts` / `recall aim facts` (`aim_tool.permissions.yml`, not
-`restrict access`: chat members hold them, and neither grants anything the
+`restrict access`: chat members hold recall, staff writers both, and neither grants anything the
 per-scope permissions don't), separate from the flat `administer aim`
 the admin UI uses. `AimRemember` additionally checks, per entry, the
 real per-scope `create {scope} aim facts` permission via

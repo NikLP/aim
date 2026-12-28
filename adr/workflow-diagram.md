@@ -45,7 +45,7 @@ flowchart TD
   classDef bad fill:#fee2e2,stroke:#b91c1c,stroke-width:2px,stroke-dasharray:6 4,color:#450a0a
 
   A1["drush aim:remember,<br/>ingest lines or JSON"]:::code
-  A2["aim_remember tool:<br/>MCP, chat, Site Agent"]:::code
+  A2["aim_remember tool:<br/>MCP, Site Agent,<br/>chat if opted in"]:::code
   A3["drush aim:extract,<br/>ingest prose"]:::code
   RB(["Time check for<br/>the whole list"]):::llm
   PA{"A person approved<br/>this exact call?"}:::code
@@ -106,7 +106,7 @@ The ways in:
 | `drush aim:remember --uid` (one fact, or `--file`), used by shell agents and the `aim-discovery` skill | the `--uid` account | none | `--source`, or the entry's own |
 | Ingest form, one fact per line or JSON (`ingest aim facts`) | the form's user | none | the form's |
 | `aim_remember` over MCP or Tool API (`remember aim facts`) | the token's user | optional `source_text` | `tool:aim_remember` |
-| `aim_remember` in the chat block, through `tool_ai_connector` | the visitor | from the assistant | `chat:aim_remember` |
+| `aim_remember` in the chat block, through `tool_ai_connector` (off by default, a site's opt-in) | the visitor | from the assistant | `chat:aim_remember` |
 | `aim_remember` in Site Agent's chat, through the Memory toolset (diagram 7) | the thread's user | from the model | `site_agent:aim_remember` |
 | `aim_remember` through Tool API's Drush invoker | the Drush user | optional | `drush:aim_remember` |
 | `drush aim:extract FILE --uid` (the aim-discovery skill runs it), ingest form prose mode | the `--uid` account, the form's user | the whole file | the command's or form's |
@@ -593,7 +593,7 @@ with the demo recipe's settings.
 %%{init: {"theme": "base", "flowchart": {"useMaxWidth": false}, "themeCSS": ".nodeLabel p{margin:0}", "themeVariables": {"fontSize": "16px", "lineColor": "#7c8798", "textColor": "#0f172a", "primaryTextColor": "#0f172a", "edgeLabelBackground": "#f8fafc"}}}%%
 flowchart TD
   accTitle: One chat turn
-  accDescr: An allowed visitor's message first meets the optional gate, where the finder can answer a clear exact-value question from a template with no chat model. Otherwise the assistant's chat model loops up to 7 times, calling aim_recall or aim_remember, then replies.
+  accDescr: An allowed visitor's message first meets the optional gate, where the finder can answer a clear exact-value question from a template with no chat model. Otherwise the assistant's chat model loops up to 7 times, calling aim_recall, then replies. It saves nothing.
   classDef llm fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#0b2545
   classDef vec fill:#ffedd5,stroke:#c2410c,stroke-width:2px,color:#431407
   classDef code fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
@@ -610,7 +610,6 @@ flowchart TD
   M(["Chat model:<br/>persona, history, message"]):::llm
   T{"Calls a tool?"}:::code
   R{{"aim_recall:<br/>5 results"}}:::vec
-  W["aim_remember,<br/>as the visitor"]:::code
   OUT["Reply shown"]:::code
 
   V --> ACC
@@ -622,7 +621,6 @@ flowchart TD
   G3 -->|"no, or<br/>finder error"| P
   P --> M --> T
   T -->|recall| R --> M
-  T -->|"save a fact"| W --> M
   T -->|"no, answer"| OUT
 ```
 
@@ -644,12 +642,12 @@ Read it this way:
   adds facts to this turn's prompt. Recall is not forced (`require_usage`
   off): the persona asks it to recall first, and forcing it made correct
   answers get thrown away.
-- **Two tools, two jobs.** `aim_recall` (5 results) finds the nearest
+- **One tool, read-only.** `aim_recall` (5 results) finds the nearest
   trusted facts the visitor may view, with `[literal:key]` filled in, and
   any exact value that answers the question (the `literals` store; the
-  finder is asked again, one more decision call). `aim_remember` saves
-  something the visitor said, through guardrails and the grounded and time
-  checks; a member's fact waits for a reviewer.
+  finder is asked again, one more decision call). Chat saves
+  nothing: `aim_remember` is a site's opt-in
+  ([ADR-0062](resolved/0062-chat-on-the-shared-tools.md)'s addendum).
 - **Exact values never come from the model's memory.** They come from a
   literal: through the gate's template, a `[literal:key]` token in a
   recalled fact, or recall's exact values. All three read as the visitor,
@@ -659,10 +657,8 @@ Read it this way:
 - **History.** The visitor's message and the reply are kept in session
   history; the recalled facts are not.
 - **Models involved:** the chat model (amazee here) for the assistant;
-  Ollama embeddings for recall and for indexing a saved fact; the decision
-  model (Jev) for the finder (gate and recall) and the grounded and time
-  checks. A remembered fact is later queued for consolidation (diagram 2),
-  off the request path.
+  Ollama embeddings for recall; the decision model (Jev) for the finder
+  (gate and recall).
 
 ## 7. One Site Agent turn
 

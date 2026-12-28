@@ -7,7 +7,9 @@ crontab, `hook_cron` as backup), 2026-10-11; point 5 (`aim_remember`'s
 description asks for calendar dates, never relative ones); point 6 (facts
 with different `expires` are never compared, 2026-10-27, ADR-0036
 addendum); half of point 7 (`aim_recall` returns each fact's date and
-which kind it is). Not built: point 1 (the chat persona has no date),
+which kind it is). Not built: point 1 (the chat persona has no date; it
+only matters on a site that opts in to chat saving since 2026-12-28,
+ADR-0062's addendum),
 point 2 for chat, point 4 (extraction), point 7's persona wording. The
 2026-11-12 addendum (time check at write time) replaces point 5 and
 narrowed the stance (reworded 2026-11-13: no time reasoning at recall);

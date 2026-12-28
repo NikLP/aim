@@ -1,7 +1,9 @@
 # CLAUDE.md — AIM Chatbot
 
 A chat assistant on AIM memory: an `ai_agents` agent using `aim_tool`'s
-`aim_recall`/`aim_remember` through `tool_ai_connector`.
+`aim_recall` through `tool_ai_connector`. **Read-only by default**: do not
+add `tool:aim_remember` to the shipped agent or the demo recipe; it is a
+site's opt-in (README.md's "Letting chat save facts", ADR-0062's addendum).
 Part of the [aim](../../CLAUDE.md) project - see the root module's
 CLAUDE.md for environment, architecture decisions, and the code-style/
 git rules shared across all of `aim`'s submodules; this file only covers
@@ -10,12 +12,12 @@ what is specific to `aim_chatbot`.
 ## Scope
 
 **Set by the visitor's permissions, not by code**
-([ADR-0062](../../adr/resolved/0062-chat-on-the-shared-tools.md)). The tools run as
-the visitor: recall returns only facts they may view, remember checks
-`create {scope} aim facts` per fact. A chat-facing role needs `recall aim
-facts`/`remember aim facts` plus the per-scope permissions; whatever scopes
-it holds, chat reaches. The demo recipe gives members `site` only. A chat
-fact starts trusted only when the visitor may trust facts in its scope
+([ADR-0062](../../adr/resolved/0062-chat-on-the-shared-tools.md)). Recall runs as
+the visitor and returns only facts they may view. A chat-facing role needs
+`recall aim facts` plus the per-scope `view` permissions; whatever scopes
+it holds, chat reaches. The demo recipe gives members `site` only. On a
+site that opts in to saving, remember checks `create {scope} aim facts` per
+fact, and a chat fact starts trusted only when the visitor may trust facts in its scope
 (ADR-0065); `aim_remember` records source `chat:aim_remember` from its
 Tool API invoker (`tool_ai_connector`), not because of anything here. The one hardcoded
 `site` left is `AimChatbotRecallContextSubscriber`'s; `site` ships with
@@ -23,13 +25,12 @@ Tool API invoker (`tool_ai_connector`), not because of anything here. The one ha
 
 ## What lives here
 
-- No tools of its own: the agent lists `tool:aim_recall` and
-  `tool:aim_remember`. Exact values come back from recall
+- No tools of its own: the agent lists `tool:aim_recall` only. Exact values come back from recall
   (`aim.settings:recall_literals`), so the demo recipe no longer adds
   `tool:aim_literal`; when the gate passes a turn on, the assistant's
   recall asks the finder again (accepted, ADR-0061's addendum). Recall
   is limited to 5 results by the agent's `tool_usage_limits` (forced,
-  hidden from the model). The grounded check's evidence is the
+  hidden from the model). With saving opted in, the grounded check's evidence is the
   `source_text` the model passes, as over MCP; reading the chat history
   instead was dropped with the old tools (ADR-0062 decision 3 says when
   it comes back).
@@ -71,8 +72,9 @@ Tool API invoker (`tool_ai_connector`), not because of anything here. The one ha
   35/36 at 2.3 s a turn, the one miss a literal choice. On the shared
   tools (2026-10-25, `free`): 36/36 at 2.8 s a turn as uid 1, 36/36 at
   3.0 s as a plain member.
-- `config/install/ai_agents.ai_agent.aim_chatbot.yml` - the agent config,
-  `guardrail_set: aim_write_guardrails`.
+- `config/install/ai_agents.ai_agent.aim_chatbot.yml` - the agent config.
+  No `guardrail_set`: aim's guardrails run on every fact write in
+  `AimMemoryManager`, whichever agent makes it.
 - `config/install/ai_assistant_api.ai_assistant.aim_assistant.yml` - the
   assistant a chat block uses. The demo block
   (`block.block.olivero_aimdemochat`) is the `aim_demo_library` recipe's

@@ -14,6 +14,7 @@ definitions. Touches [ADR-0008](0008-chatbot-integration-mechanism.md) (the
 chat mechanism) and [ADR-0037](0037-transient-source-passages-for-grounding.md)
 (grounding evidence).
 **Date:** 2026-10-25
+**Amended:** 2026-12-28, chat is read-only by default (addendum at the end)
 
 ## In plain terms
 
@@ -155,3 +156,38 @@ What the chat copies do that the shared tools don't yet:
 - **Convert `aim_remember` back to a `#[Tool]` plugin class** to reach
   `getInvoker()`. Undoes ADR-0044's move for one value the upstream change
   provides.
+
+## Addendum 2026-12-28: chat is read-only by default
+
+**Decision.** `aim_chatbot`'s agent ships with `tool:aim_recall` only.
+Adding `tool:aim_remember` is a site's opt-in (steps in `aim_chatbot`'s
+README.md, "Letting chat save facts"). Decision 7 changes accordingly; the
+rest stands, and `aim_remember` itself is unchanged.
+
+**Why.**
+
+- Writes should come from callers who can approve them: Site Agent, MCP,
+  the ingest form, Drush. A member's chat fact always waits for review
+  (ADR-0065), so chat saving mostly made review work, and nobody doing that
+  work is aim's main risk.
+- Saving was the unreliable half of chat. Measured 2026-12-06: the
+  assistant sometimes saved before the visitor confirmed and again after
+  (11 facts from 6 conversations), and relative dates stalled or lost their
+  `expires` (3 of 6 each).
+- A public widget that cannot write puts nothing in memory or the queue.
+
+**What changed.** The agent and both personas (shipped and demo recipe)
+lose the save wording and gain one line, "Only say you've noted or saved
+something if you used a tool that did it" (without it, "just so you know,
+..." got "I've noted that" 3 times of 3, though direct requests to save were
+refused 9 of 9; with it, no false claim in 12 conversations, and with
+`aim_remember` added and nothing else changed, 4 of 4 conversations saved
+and said so); the agent's
+`guardrail_set` goes (fact writes run the guardrails in `AimMemoryManager`
+regardless); the demo recipe no longer grants `remember aim facts` or
+`create site aim facts` to signed-in users, so staff roles need their own
+grant. Session history stays, for follow-up questions.
+
+**Cost.** Visitors can't tell the site things in chat (the conversational
+"mouth-to-website" track) unless the site opts in. What an opted-in site
+still lacks is in BACKLOG.md, "Chat saving, if a site opts in".
