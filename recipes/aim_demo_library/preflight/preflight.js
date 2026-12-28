@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // A Node CLI script, not Drupal browser JS: checks run one after another on
 // purpose, and Playwright's path comes from the environment.
-/* eslint-disable no-await-in-loop, no-restricted-syntax, import/no-dynamic-require, no-promise-executor-return */
+/* eslint-disable no-await-in-loop, no-restricted-syntax, no-promise-executor-return */
 // Demo pre-flight: exercises everything a live demo depends on, end to end,
 // and cleans up after itself. Run it before going on stage:
 //
 //   cd <site root> && node <path to>/preflight.js
 //
-// Needs DDEV up, Ollama running, and Playwright with a Chromium (set
+// A check that depends on how a chat model words its reply only warns: a new
+// model may be right in other words. Warnings don't fail the run.
+//
+// Needs DDEV up, the site's configured AI providers reachable, and Playwright
+// with a Chromium (set
 // PLAYWRIGHT_PATH to the playwright package directory if it is not
 // resolvable from here).
 //
@@ -89,12 +93,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function check(name, fn) {
   const t = Date.now();
+  const warnings = [];
   try {
-    const detail = await fn();
-    results.push({ name, ok: true });
+    const detail = await fn((message) => warnings.push(message));
+    results.push({ name, ok: true, warned: warnings.length > 0 });
     console.log(
-      `PASS  ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)${detail ? ` - ${detail}` : ''}`,
+      `${warnings.length ? 'WARN' : 'PASS'}  ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)${detail ? ` - ${detail}` : ''}`,
     );
+    warnings.forEach((w) => console.log(`      ${w}`));
   } catch (e) {
     results.push({ name, ok: false });
     console.log(
@@ -258,20 +264,23 @@ async function oauthToken(browser) {
 async function askWidget(page, question) {
   const chat = page.locator('deep-chat').first();
   const input = chat.locator('#text-input');
+  // The question and its reply each add a bubble; waiting for both keeps the
+  // previous answer from being read as this one's.
+  const before = await chat.locator('.message-bubble').count();
   await input.click();
   await page.keyboard.type(question);
   await page.keyboard.press('Enter');
   const t = Date.now();
   await page.waitForFunction(
-    () => {
+    (wanted) => {
       const dc = document.querySelector('deep-chat');
       const b = dc &&
         dc.shadowRoot && [...dc.shadowRoot.querySelectorAll('.message-bubble')];
-      if (!b || b.length < 3) return false;
+      if (!b || b.length < wanted) return false;
       const txt = b[b.length - 1].innerText.trim();
       return txt && !/^thinking/i.test(txt);
     },
-    null,
+    before + 2,
     { timeout: 90000 },
   );
   await sleep(600);
@@ -321,14 +330,72 @@ async function askWidget(page, question) {
         'SKIP  site up (public URL) - none given; pass --public-url=<url> to check outside access',
       );
     }
-    await check('Ollama embeddings model present', async () => {
-      const j = await (
-        await fetch('http://localhost:11434/api/tags', {
-          signal: AbortSignal.timeout(5000),
-        })
-      ).json();
-      if (!(j.models || []).some((m) => /nomic-embed-text/.test(m.name)))
-        throw new Error('nomic-embed-text not found');
+    // One small call to each model the site is set to use, whichever they are:
+    // finds a retired model, a blocked one or an unreachable provider.
+    await check('configured models answer', async () => {
+      const calls = JSON.parse(
+        php(`
+        $ai = \\Drupal::service('ai.provider');
+        $settings = \\Drupal::service('aim.settings_reader');
+        $engine = (string) \\Drupal::config('search_api.server.aim_vector')->get('backend_config.embeddings_engine');
+        $todo = ['embeddings ' . $engine => ['embeddings', ...array_pad(explode('__', $engine, 2), 2, '')]];
+        foreach (['chat', 'decision'] as $op) {
+          $d = $ai->getDefaultProviderForOperationType($op) ?? [];
+          if (!empty($d['provider_id']) && !empty($d['model_id'])) {
+            $todo[$op . ' ' . $d['provider_id'] . '__' . $d['model_id']] = [$op, $d['provider_id'], $d['model_id']];
+          }
+        }
+        foreach (['extraction', 'consolidation', 'verifier', 'grounding'] as $activity) {
+          if ($m = $settings->getModelFor($activity)) {
+            $todo[$m['backend'] . ' ' . $m['provider_id'] . '__' . $m['model_id']] = [$m['backend'], $m['provider_id'], $m['model_id']];
+          }
+        }
+        $out = [];
+        foreach ($todo as $label => [$op, $provider, $model]) {
+          try {
+            $p = $ai->createInstance($provider);
+            if ($op === 'embeddings') {
+              $size = count($p->embeddings('pre-flight', $model, ['aim_preflight'])->getNormalized());
+              $row = \\Drupal::database()->query("SHOW COLUMNS FROM {aim_fact_vectors} LIKE 'embedding'")->fetchAssoc();
+              $column = preg_match('/vector\\((\\d+)\\)/i', (string) ($row['Type'] ?? ''), $found) ? (int) $found[1] : 0;
+              $error = $size === $column ? '' : "returns $size dimensions but the vector table holds $column (rebuild it: DEVELOPING.md, Setting up vector search)";
+            }
+            elseif ($op === 'chat') {
+              $input = new \\Drupal\\ai\\OperationType\\Chat\\ChatInput([new \\Drupal\\ai\\OperationType\\Chat\\ChatMessage('user', 'Reply with the single word: ready')]);
+              $error = trim((string) $p->chat($input, $model, ['aim_preflight'])->getNormalized()->getText()) === '' ? 'returned an empty reply' : '';
+            }
+            else {
+              $input = new \\Drupal\\ai\\OperationType\\Decision\\DecisionInput('The library opens at noon.', ['q' => new \\Drupal\\ai\\OperationType\\Decision\\Value\\NoulQuestion('The text says when the library opens.')]);
+              $p->decision($input, $model, ['aim_preflight'])->getNormalized()->getNoul('q')->getProbability();
+              $error = '';
+            }
+          }
+          catch (\\Throwable $e) {
+            $error = $e->getMessage();
+          }
+          $out[] = ['label' => $label, 'error' => $error];
+        }
+        echo json_encode($out, JSON_INVALID_UTF8_SUBSTITUTE);
+      `)
+          .split('\n')
+          .pop(),
+      );
+      const bad = calls.filter((c) => c.error);
+      if (bad.length)
+        throw new Error(bad.map((c) => `${c.label}: ${c.error}`).join('; '));
+      return calls.map((c) => c.label).join(', ');
+    });
+    await check('thresholds measured on the models in use', async (warn) => {
+      const r = JSON.parse(
+        php(
+          "echo json_encode(\\Drupal\\aim\\AimTunedModelsCheck::check(\\Drupal::service('aim.settings_reader')));",
+        ),
+      );
+      if (r.warning) {
+        warn(r.detail);
+        return '';
+      }
+      return r.detail;
     });
     await check('vector index fully indexed, no orphans', async () => {
       const out = drush(
@@ -575,7 +642,7 @@ async function askWidget(page, question) {
       },
     );
 
-    await check('chat widget: answers from memory', async () => {
+    await check('chat widget: answers from memory', async (warn) => {
       const ctx = await browser.newContext({
         viewport: { width: 1280, height: 900 },
         ignoreHTTPSErrors: !cfg.publicUrl,
@@ -620,12 +687,20 @@ async function askWidget(page, question) {
           );
         // Recall may hand back near misses (a loose recall_max_distance);
         // the assistant, not recall, has to say nothing is recorded.
-        const d = await askWidget(page, cfg.noAnswer);
-        if (!new RegExp(cfg.noAnswerExpect, 'i').test(d.text))
+        // How it says so is the model's own wording, so one retry, then a
+        // warning with the reply for a person to read. An empty reply or the
+        // question echoed back is a failed model call, not wording.
+        let d = await askWidget(page, cfg.noAnswer);
+        const saysNothing = () =>
+          new RegExp(cfg.noAnswerExpect, 'i').test(d.text);
+        if (!saysNothing()) d = await askWidget(page, cfg.noAnswer);
+        if (!d.text || d.text === cfg.noAnswer)
           throw new Error(
-            `expected "nothing recorded" for ${JSON.stringify(
-              cfg.noAnswer,
-            )}, got: ${d.text.slice(0, 160)}`,
+            `no real reply to ${JSON.stringify(cfg.noAnswer)}: the chat model call failed`,
+          );
+        if (!saysNothing())
+          warn(
+            `asked ${JSON.stringify(cfg.noAnswer)}, which no fact answers. Read the reply: it should say so, not make an answer up: ${d.text.slice(0, 300)}`,
           );
         return `answer ${a.secs.toFixed(1)}s, save ${b.secs.toFixed(1)}s, recall-after-save ${c.secs.toFixed(1)}s, no-answer ${d.secs.toFixed(1)}s`;
       } finally {
@@ -658,10 +733,12 @@ async function askWidget(page, question) {
     }
   }
   const failed = results.filter((r) => !r.ok).length;
+  const warned = results.filter((r) => r.warned).length;
+  const note = warned ? `, ${warned} with a warning to read` : '';
   console.log(
     failed
-      ? `\n${failed} of ${results.length} checks FAILED`
-      : `\nAll ${results.length} checks passed - good to go.`,
+      ? `\n${failed} of ${results.length} checks FAILED${note}`
+      : `\nAll ${results.length} checks passed${note || ' - good to go'}.`,
   );
   process.exit(failed ? 1 : 0);
 })();

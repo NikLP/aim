@@ -29,6 +29,15 @@ time_check_mode: 'off'
 recall_max_distance: 0.48
 recall_gap: 0.0
 recall_literals: true
+# tuned_for: the model each threshold above was measured on. aim:status warns
+# when the site runs another; the settings form updates it when a value is
+# changed. verifier_threshold is empty: 0.5 was never measured.
+tuned_for:
+  compare_distance: nomic-embed-text
+  recall_max_distance: nomic-embed-text
+  verifier_threshold: ''
+  grounding_threshold: subq-snap-1.3
+  time_threshold: subq-snap-1.3
 show_redacted_facts: false
 log_audit: false
 log_verbose: false

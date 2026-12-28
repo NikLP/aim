@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\aim\Form;
 
+use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\DependencyInjection\AutowireTrait;
@@ -382,6 +383,9 @@ final class AimSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
+    // The immutable copy: validation has already put the submitted values on
+    // the editable one, which the factory shares.
+    $before = $this->configFactory()->get('aim.settings')->getRawData();
     $activities = [];
     foreach (['extraction', 'consolidation', 'verifier', 'grounding'] as $activity) {
       $value = $form_state->getValue(['models', $activity]) ?? [];
@@ -418,6 +422,21 @@ final class AimSettingsForm extends ConfigFormBase {
       ->set('time_check_mode', $form_state->getValue(['models', 'grounding', 'time_check_mode']) ?: 'off')
       ->save();
     parent::submitForm($form, $form_state);
+
+    // A threshold changed here was chosen for the model now in use. One left
+    // alone keeps its record, so aim:status can say the model has moved on.
+    $config = $this->configFactory()->getEditable('aim.settings');
+    $changed = FALSE;
+    foreach ($this->settings->thresholdModels() as $name => $model) {
+      $key = AimSettings::TUNED_THRESHOLDS[$name];
+      if ((float) $config->get($key) !== (float) NestedArray::getValue($before, explode('.', $key))) {
+        $config->set('tuned_for.' . $name, $model);
+        $changed = TRUE;
+      }
+    }
+    if ($changed) {
+      $config->save();
+    }
   }
 
   /**

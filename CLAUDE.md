@@ -348,7 +348,7 @@ path it lints the whole site. ESLint/Stylelint use core's config because
 they fall back to the add-on's own, which CI doesn't use.
 
 `preflight.js` is a Node CLI script, so it turns off the core ESLint
-rules that only suit browser JS (sequential `await`, dynamic `require`).
+rules that only suit browser JS (sequential `await`, `for...of`).
 The eval and ingest fixtures (`decision-eval-*.json`,
 `tests/ingest-test/`) are in `.cspell.json`'s `ignorePaths`: their
 British spellings, invented names and deliberate typos are test data. A

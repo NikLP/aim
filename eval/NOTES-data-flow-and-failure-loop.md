@@ -8,7 +8,7 @@ One row per hop, updated 2026-10-28 from the code and this site's live
 config. "Hosted" means the text leaves this machine. Providers: chat and
 merge writing on amazeeio (`chat`, the site default chat model), every
 decision on a hosted SystemOne-compatible endpoint (then `typesafeai`
-and `subq-snap-1.1`, since 2026-12-22 `systemone:subq` and `subq-snap-1.2`), embeddings on local
+and `subq-snap-1.1`, since 2026-12-22 `systemone:subq` and `subq-snap-1.3`), embeddings on local
 Ollama (`nomic-embed-text`). The `ai_log` column holds only when
 `ai_logging.settings:prompt_logging` is on with the tags listed in the
 site's demo/README.md "Model settings"; verify against live config before

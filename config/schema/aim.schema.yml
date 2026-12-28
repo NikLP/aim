@@ -31,6 +31,25 @@ aim.settings:
           type: aim.activity_choice
         grounding:
           type: aim.activity_choice
+    tuned_for:
+      type: mapping
+      label: 'Model ID each threshold was measured on, empty when never measured'
+      mapping:
+        compare_distance:
+          type: string
+          label: 'Comparison distance'
+        recall_max_distance:
+          type: string
+          label: 'Recall maximum distance'
+        verifier_threshold:
+          type: string
+          label: 'Verifier threshold'
+        grounding_threshold:
+          type: string
+          label: 'Grounded threshold'
+        time_threshold:
+          type: string
+          label: 'Time-bound threshold'
     grounding_mode:
       type: string
       label: 'Grounded check: off, record (store the score only) or demote (also send a low-scoring fact to review)'

@@ -87,8 +87,9 @@ final class AimStatusChecker {
    * Runs every check.
    *
    * @return array[]
-   *   A list of ['label' => string, 'ok' => bool, 'detail' => string],
-   *   keyed by a stable machine name (same shape hook_requirements() keys
+   *   A list of ['label' => string, 'ok' => bool, 'detail' => string], with
+   *   'warning' => TRUE on a passing check that still wants attention.
+   *   Keyed by a stable machine name (same shape hook_requirements() keys
    *   its own entries by), so a caller building a requirements-style
    *   render array (AimStatusController) has a key to key by.
    */
@@ -103,6 +104,7 @@ final class AimStatusChecker {
       'consolidation_queue' => $this->checkConsolidationQueue(),
       'untrusted_facts' => $this->checkUntrustedFacts(),
       'models' => $this->checkModels(),
+      'tuned_models' => AimTunedModelsCheck::check($this->settings),
       'model_call_logging' => AimModelCallLoggingCheck::check($this->configFactory->get('ai_logging.settings')),
     ];
   }

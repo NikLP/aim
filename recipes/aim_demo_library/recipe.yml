@@ -48,6 +48,7 @@ config:
       simpleConfigUpdate:
         recall_max_distance: 0.6
         activities.verifier.threshold: 0.9
+        tuned_for.verifier_threshold: subq-snap-1.3
     # The finder's own cutoff, used by aim_recall's exact values, matching
     # the chat block's gate
     # (config/block.block.olivero_aimdemochat.yml).

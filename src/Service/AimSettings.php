@@ -38,6 +38,19 @@ class AimSettings {
   ];
 
   /**
+   * The model-specific thresholds: tuned_for name to aim.settings key.
+   *
+   * The aim.settings:tuned_for map records the model each was measured on.
+   */
+  public const TUNED_THRESHOLDS = [
+    'compare_distance' => 'compare_distance',
+    'recall_max_distance' => 'recall_max_distance',
+    'verifier_threshold' => 'activities.verifier.threshold',
+    'grounding_threshold' => 'activities.grounding.threshold',
+    'time_threshold' => 'activities.grounding.time_threshold',
+  ];
+
+  /**
    * Constructs an AimSettings object.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
@@ -302,6 +315,42 @@ class AimSettings {
       'activities.grounding.max_questions' => $checks,
     ];
     return array_values(array_filter(self::REQUIRED_KEYS, fn (string $key): bool => $in_use[$key] ?? TRUE));
+  }
+
+  /**
+   * Returns the model each threshold in use now runs on.
+   *
+   * @return string[]
+   *   Model IDs keyed by TUNED_THRESHOLDS name. A threshold nothing reads, or
+   *   whose model is not set, is left out.
+   */
+  public function thresholdModels(): array {
+    $engine = (string) $this->configFactory->get('search_api.server.aim_vector')->get('backend_config.embeddings_engine');
+    // Stored as provider__model.
+    $embeddings = explode('__', $engine, 2)[1] ?? '';
+    $grounding = $this->decisionModelFor('grounding')[1] ?? '';
+    $models = [
+      'compare_distance' => $embeddings,
+      'recall_max_distance' => $embeddings,
+      'verifier_threshold' => $this->decisionModelFor('verifier')[1] ?? '',
+      'grounding_threshold' => $grounding,
+      'time_threshold' => $grounding,
+    ];
+    $in_use = array_intersect(self::TUNED_THRESHOLDS, $this->requiredKeysInUse());
+    return array_filter(array_intersect_key($models, $in_use), static fn (string $model): bool => $model !== '');
+  }
+
+  /**
+   * Returns the model a threshold was measured on.
+   *
+   * @param string $name
+   *   A TUNED_THRESHOLDS name.
+   *
+   * @return string
+   *   The model ID, or an empty string when none is recorded.
+   */
+  public function getTunedFor(string $name): string {
+    return (string) $this->configFactory->get('aim.settings')->get('tuned_for.' . $name);
   }
 
   /**

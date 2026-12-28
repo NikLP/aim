@@ -179,14 +179,17 @@ failed recipe prints a long stack trace after the real error; the first
 node demo/preflight.js   # site wrapper; see below
 ```
 
-It checks the site (local and through the public funnel URL), Ollama, the
-vector index, the full OAuth handshake as Claude.ai does it (client
+It checks the site (local and through the public funnel URL), that every
+configured model answers (whichever they are), that the thresholds were
+measured on those models, the vector index, the full OAuth handshake as Claude.ai does it (client
 registration, consent, PKCE), that the MCP server instructions carry aim's
 scope guide, the site, role, user and case scopes over MCP, save-then-search, and the chat
 widget in a real browser (answer, write-then-read, then "nothing recorded"
 for a question with no fact), plus that anonymous visitors can't see or
-call the widget. It needs DDEV up, Ollama running, and Playwright (set
-`PLAYWRIGHT_PATH`). The script is [preflight/preflight.js](preflight/preflight.js);
+call the widget. It needs DDEV up, the configured AI providers
+reachable, and Playwright (set `PLAYWRIGHT_PATH`). A WARN line does not fail
+the run: a threshold measured on another model, or a "nothing recorded" reply
+in words it doesn't recognize, printed for you to read. The script is [preflight/preflight.js](preflight/preflight.js);
 run it from the site root. It reads the site's URL from DDEV and runs every
 check there. Add `--public-url=<url>` (or `PREFLIGHT_PUBLIC_URL`) to also
 check the site is reachable from outside, as a remote MCP client such as

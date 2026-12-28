@@ -56,6 +56,9 @@ final class AimStatusController extends ControllerBase {
       if (!$check['ok']) {
         $requirement['severity'] = RequirementSeverity::Error;
       }
+      elseif (!empty($check['warning'])) {
+        $requirement['severity'] = RequirementSeverity::Warning;
+      }
 
       return $requirement;
     }, $this->statusChecker->checkAll());

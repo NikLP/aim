@@ -83,8 +83,10 @@ was measured on `nomic-embed-text`: distances are not comparable across
 models, so another model gets a cutoff that may be too tight or too loose.
 Found applying `aim_demo_library` on habanero (no Ollama).
 
-- [ ] Options, cheapest first: ship cutoffs for measured models and have
-  `aim:status`/the pre-flight flag an untuned engine; lean on top-N plus the
+`aim:status` and the pre-flight warn when a threshold was measured on another
+model (`tuned_for`, built 2026-12-28).
+
+- [ ] Options, cheapest first: ship cutoffs for measured models; lean on top-N plus the
   calling model's judgement with a loose cutoff; calibrate on apply from a
   few known related/unrelated pairs. Same applies to the verifier threshold
   and grounded check (see "Operating language" below).

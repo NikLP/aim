@@ -33,7 +33,7 @@ yet, so a pass there says nothing about the module.
   consolidation dry run (40 vs 86 decisions), Ollama vs hosted recall
   latency (33-35 ms vs 450-540 ms, `aim_benchmark`).
 - B. Demo pre-flight (`recipes/aim_demo_library/preflight/preflight.js`, run
-  from the site wrapper `demo/preflight.js`): site, Ollama, vector index,
+  from the site wrapper `demo/preflight.js`): site, a call to each configured model, vector index,
   the OAuth handshake, all scopes over MCP, MCP abstention, save-then-search
   and the chat widget in a browser. A whole-site health check, not a
   regression suite.
@@ -165,6 +165,7 @@ merge writer's chat call; the vector search is stubbed by
 | `Kernel/AimTrustActionTest`, `AimRetireActionTest` | Bulk trust/retire actions and their access checks |
 | `Unit/AimEmbeddingCacheSubscriberTest` | Embedding cache hit, bypass, key identity (ADR-0017) |
 | `Unit/AimCallTagsTest` | Every `aim_*` call tag (the `ChatBackend` constant and inline calls anywhere in `src/`) is in `ai_logging`'s prompt-logging list |
+| `Kernel/AimTunedModelsTest` | The `aim:status` warning that a threshold was measured on another model, and the settings form recording the model for a changed one (`AimTunedModelsCheck`) |
 | `Unit/AimModelCallLoggingCheckTest` | The `aim:status` model-call logging check (`AimModelCallLoggingCheck`) |
 | `aim_chatbot/.../AimChatbotRecallContextSubscriberTest` | Recall in code before the chat model |
 | `aim_tool/.../Kernel/AimToolPermissionsTest` | Tool permissions, per-scope create checks, source from the invoker with the same trust for every invoker, reply notes, schema |

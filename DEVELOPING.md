@@ -538,8 +538,9 @@ the vector server's `chat_model` and `embeddings_engine`, plus any activity that
 a failed call), and
 model-call logging (passes when off, a site's choice; when on, fails if an
 aim tag would not be recorded, replies are off or entries are kept under 90
-days - see "Model-call logging"). Exits
-1 if any check fails, 0 otherwise - safe to use in a preflight script.
+days - see "Model-call logging"), and that each threshold in use was
+measured on the model it now runs on (a warning, see "Changing a model"). Exits
+1 if any check fails, 0 otherwise, warnings included - safe to use in a preflight script.
 Covers the database-side items in "Upgrading an existing site" below, in
 place of walking them by hand.
 
@@ -1115,6 +1116,33 @@ systemd settings that worked on the 14 GB dev laptop are in
   (different embedding space, possibly different dimension) - full
   reindex required, not incremental. See "Setting up vector search"
   below.
+
+---
+
+### Changing a model
+
+A threshold measured on one model means something else on another, and
+nothing fails when a model is swapped. `aim.settings:tuned_for` records the
+model each of the five was measured on (`compare_distance`,
+`recall_max_distance`, `verifier_threshold`, `grounding_threshold`,
+`time_threshold`), and `aim:status` warns (`AimTunedModelsCheck`) when one in
+use now runs on another model, or has no record. The distances follow the
+vector server's embeddings engine, the rest their activity's decision model.
+
+After a swap, re-measure (`aim_benchmark`'s `decision-eval.php` for the three
+decision thresholds, your own questions through `drush aim:recall` for the
+distances), then either change the value on the settings form, which records
+the model in use, or, if it still holds, record that:
+
+```bash
+drush cset aim.settings tuned_for.recall_max_distance text-embedding-3-small
+```
+
+A recipe that sets a threshold sets its `tuned_for` too. `recall_gap` has no
+record of its own: measure it with `recall_max_distance`. The literals
+finder's and the chat gate's thresholds are not covered. A matching ID is not
+proof either: a provider can serve a newer model under an old name, so re-run
+the sets now and then.
 
 ---
 

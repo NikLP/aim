@@ -541,7 +541,8 @@ final class AimCommands extends DrushCommands {
    * "Upgrading an existing site".
    *
    * @return int
-   *   0 if every check passed, 1 if any failed (DrushCommands::EXIT_*).
+   *   0 if every check passed, warnings included, 1 if any failed
+   *   (DrushCommands::EXIT_*).
    */
   #[CLI\Command(name: 'aim:status', aliases: ['aim-status'])]
   #[CLI\Usage(name: 'drush aim:status', description: 'Check vector index parity, the provider shim, HNSW tuning and the recall cutoff.')]
@@ -549,7 +550,11 @@ final class AimCommands extends DrushCommands {
     $checks = $this->statusChecker->checkAll();
 
     $this->io()->table(['Check', 'Status', 'Detail'], array_map(
-      static fn (array $check): array => [$check['label'], $check['ok'] ? 'OK' : 'FAIL', $check['detail']],
+      static fn (array $check): array => [
+        $check['label'],
+        $check['ok'] ? (empty($check['warning']) ? 'OK' : 'WARN') : 'FAIL',
+        $check['detail'],
+      ],
       $checks,
     ));
 
@@ -557,6 +562,12 @@ final class AimCommands extends DrushCommands {
     if ($failed > 0) {
       $this->io()->error("$failed of " . count($checks) . ' check(s) failed.');
       return self::EXIT_FAILURE;
+    }
+
+    $warnings = count(array_filter($checks, static fn (array $check): bool => !empty($check['warning'])));
+    if ($warnings > 0) {
+      $this->io()->warning("No check failed, $warnings with a warning.");
+      return self::EXIT_SUCCESS;
     }
 
     $this->io()->success('All checks passed.');
