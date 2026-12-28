@@ -157,7 +157,8 @@ failed recipe prints a long stack trace after the real error; the first
   (`gate_choice_margin`, 0.4), the finder's Match threshold
   (`literals_finder.settings:match_threshold`, 0.8) and the Verifier
   threshold (`activities.verifier.threshold`, 0.9) were measured with a
-  hosted SystemOne-compatible decision endpoint (`typesafeai`) as the
+  hosted SystemOne-compatible decision endpoint (then `typesafeai`, now
+  `systemone:subq`) as the
   Decision model: the verifier re-measured on `subq-snap-1.2`
   (2026-11-12), the gate and finder values on `subq-snap-1.1`
   (2026-11-01). Re-check them if

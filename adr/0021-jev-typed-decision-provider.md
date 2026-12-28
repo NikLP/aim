@@ -230,3 +230,24 @@ time unchanged (median 0.22s). Thresholds stand (verifier 0.9, grounding
 announced gains; identical scores may also mean the endpoint serves the
 same weights under both IDs. The chat gate and finder thresholds were not
 re-measured on 1.2.
+
+## Addendum (2026-12-22): `ai_provider_systemone` replaces `ai_provider_typesafeai`
+
+Decision, moderation and text classification moved from `typesafeai` to
+`ai_provider_systemone` 1.0.0-beta1: connection `subq` (base URL
+`https://api.subq.ai/v1`, Bearer, Key `subq`, plain `systemone` dialect),
+provider ID `systemone:subq`, model `subq-snap-1.2` declared with a profile
+measured against SubQ itself (2-2500 choice options, 10 score levels, 256
+questions a call; structured score levels off, SubQ changes the legend).
+Before the switch every decision gold set (grounding, merges, time, pairs:
+239 answers) and the six literals gold sets (824 scores) ran through both
+providers with identical results, so thresholds stand. The connection
+reads SubQ's `data`/`id` model list itself, so the local `listModels()`
+patch went with the old module. Moderation categories and threshold are
+now connection config; the site uses the module's default (one `harmful`
+category, threshold 0.5) rather than the seven the old module shipped, since
+nothing in aim calls moderation. SubQ lists `subq-snap-1.2` as
+shut down on 2026-12-07; it still answered on 2026-12-22, with answers
+identical to `subq-snap-1.3` on every probe and gold-set item (the old ID
+most likely serves 1.3), so the site moved to 1.3 the same day with the
+same profile and no threshold change.

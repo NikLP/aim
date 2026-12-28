@@ -65,13 +65,14 @@ marker, the `#[ToolMethod]` invoker): BACKLOG.md "Waiting on upstream".
       test report: 32 rows, 31 unrelated ADDs at 0.33-0.44, the one useful
       NOOP lost on stage). Add `--changes-only`, or make it the dry-run
       default with a flag for all rows.
-- [ ] **MCP checks for `mcp_server_tool_bridge` beta5.** When
-      `aim_tool_oauth` is next enabled: check the four tools list without a
-      cache rebuild, that `pmu aim_tool` leaves no `mcp_tool_config.aim_*`
-      behind, and that an invalid input's error names the input again
-      (beta5 runs calls through `tool.runner`; this closes BACKLOG.md's
-      "MCP input errors lost the input name"); refresh the "observed with
-      beta3" notes in aim_tool's README/DEVELOPING.md.
+- [ ] **MCP checks left from the bridge upgrade** (now
+      `mcp_server_tool_bridge` beta7, `mcp_server` beta9,
+      `mcp_server_oauth` alpha4). At the next reinstall, when
+      `aim_tool_oauth` is enabled: check the three configured tools
+      (`aim_brief`, `aim_recall`, `aim_remember`) list over MCP without a
+      cache rebuild, and that `pmu aim_tool` leaves no
+      `mcp_tool_config.aim_*` behind. Error messages that name the input are
+      confirmed (2026-12-21).
 
 ## Console commands in Site Agent's chat (raised 2026-12-06)
 
@@ -395,17 +396,18 @@ only work to do is listed here.
 - [ ] **subq as decision host: open points** (history in ADR-0021's
       2026-10-19 addendum). Thresholds (0.9 verifier, 0.7 grounding)
       re-measured on `subq-snap-1.2` 2026-11-12; harder pairs unmeasured; subq retention and training
-      policy unread (synthetic data only); the `/models` shape fix in
-      `TypeSafeAiClient::listModels()` is a local patch that `composer
-      update` overwrites (upstream handoff); `tokens_output` reads 0 on
-      subq decision calls (expected, ignore in cost reads). Switching back
-      is `host` plus three `activities.*.model` values, then `config:export`.
+      policy unread (synthetic data only); `tokens_output` reads 0 on
+      subq decision calls (expected, ignore in cost reads). Reached through
+      `ai_provider_systemone` (connection `subq`, provider
+      `systemone:subq`, since 2026-12-22; `ai_provider_typesafeai` and its
+      `/models` patch are gone), model `subq-snap-1.3` (2026-12-22, every
+      gold set identical to 1.2). A future model change moves the
+      `ai.settings` defaults and the three `activities.*.model` values
+      together, after the gold sets.
 - [ ] **Check the facts View on data with retired facts** (the update hooks
       that touched it were removed; they had only run against empty data).
 - [ ] Verify the decision endpoint reports token usage live and the Anthropic key in watchdog
-      is rotated and cleared; run
-      `ai_provider_typesafeai/tests/check-decision-api.php` (offline class
-      check, never run).
+      is rotated and cleared.
 
 ## Case scope (raised 2026-10-29)
 

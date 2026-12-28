@@ -248,7 +248,8 @@ Settings (`aim.settings`, `/admin/config/aim/settings`):
   default chat model (verifier: the classifier's own). `backend: chat`
   (default) runs the prompts above; `backend: decision` (consolidation and
   verifier only, needs an explicit model on a provider implementing
-  `DecisionInterface`, today `typesafeai`) goes through `src/Backend/`:
+  `DecisionInterface`, on this site `systemone:subq` from
+  `ai_provider_systemone`, whose connection IDs contain a colon) goes through `src/Backend/`:
   `DecisionBackend` calls `decision()`, `ChatBackend` is the bridge that
   renders the same `DecisionInput` as a structured-output chat prompt (one-hot
   choice answers, stated noul probability; no score questions). A decision

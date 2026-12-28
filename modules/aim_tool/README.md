@@ -9,8 +9,8 @@ a decision model, so a site with only a chat model has none). Any scope, gated b
 [AIM](../../README.md).
 
 Over MCP the tools are listed as `tool_api__aim_remember` and
-`tool_api__aim_recall` (the bridge prefixes the Tool API plugin ID; observed
-with `mcp_server_tool_bridge` 1.0.0-beta3). `aim_recall` drops facts past
+`tool_api__aim_recall` (the bridge prefixes the Tool API plugin ID; checked
+with `mcp_server_tool_bridge` 1.0.0-beta7). `aim_recall` drops facts past
 `aim.settings:recall_max_distance` (not settable per call, so a remote
 model can't turn the cutoff off) and returns at most 25 facts (`limit`,
 default 10), each with its text, scope, subject (a case ID, role or user)

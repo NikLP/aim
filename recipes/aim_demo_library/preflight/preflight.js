@@ -35,7 +35,7 @@ const cfg = {
   mcpExpect: 'Thorne',
   noAnswer: 'Where can I park?',
   noAnswerExpect:
-    "(don't|do not) have|no information|not recorded|nothing recorded|(couldn't|could not|can't) find|not sure|don't know",
+    "(don['’]t|do not) have|no information|not recorded|nothing recorded|(couldn['’]t|could not|can['’]t) find|not sure|don['’]t know",
   ...readJson(path.join(__dirname, 'preflight.config.json')),
   ...readJson(path.join(root, 'demo', 'preflight.local.json')),
   ...(process.env.PREFLIGHT_PUBLIC_URL

@@ -209,7 +209,11 @@ description of a record's referent, used as its address: the **gist**.
 - **Factoring the finder:** `LiteralChooser` and the tiered finder were built
   behind an interface; extract a shared module only when annotations gains
   find-by-gist (two real consumers). Possible eventual home: a contribution
-  to `drupal/ai`.
+  to `drupal/ai`. **Superseded for annotations (2026-12-16):** annopm ADR-032
+  ships annotation gists as an `annotations_gist` submodule with an index tool
+  (the calling agent picks; no chooser), and annotations will not reuse
+  `literals_finder`. annopm ADR-033 (`tool_search` + `tool_call`) is now the
+  second consumer that would justify extracting the chooser.
 - **Open:** for pointer-kind literals, prefill the gist at creation only, or
   offer a refresh when the annotation gist changes? Does the chooser's
   context include the pool name, or is the pool boundary enough?

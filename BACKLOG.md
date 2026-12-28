@@ -665,6 +665,16 @@ would bring each back. Nothing here is built.
 
 ## Backlog - explicitly "wait for a trigger" per the docs' own framing
 
+- [ ] **Recheck `activities.grounding.max_questions` (raised
+      2026-12-22).** 16 questions a call (8 facts with the time check on)
+      was SubQ's limit in October; SubQ now accepts 256. Before raising it
+      on this site (64, say; keep the module default at 16 for other
+      providers), run the grounding gold set in one large call and in
+      batches of 16 and compare scores: one large call is unmeasured, and
+      a failed call leaves every fact in it unchecked. The "subq: 16"
+      comments in `AimGroundingChecker` and the schema label go with it.
+      Trigger: ingests or writes slow enough that grounding calls matter.
+
 - [ ] **Agent-assisted review in Site Agent (raised 2026-11-18).** A
       reviewer asks Site Agent for the facts waiting for review; the agent
       lists them with its view of each (likely duplicate, low grounding

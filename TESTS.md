@@ -122,8 +122,7 @@ unless noted; synthetic data only for hosted Jev.
    watchdog is rotated and the entries cleared (TODO).
 5. **Decision guardrails:** how a caller attaches a guardrail set to a
    Decision call, and that the built-in length and regex plugins really
-   run for it. Plugin code not opened (TODO). Also run the offline
-   `ai_provider_typesafeai/tests/check-decision-api.php` check.
+   run for it. Plugin code not opened (TODO).
 6. **Baselines** (none exist, so no improvement can be claimed): merge
    fidelity review of dry-run UPDATE rows on a snapshot copy; a
    disclosed LongMemEval slice (50-100 questions) for recall precision,

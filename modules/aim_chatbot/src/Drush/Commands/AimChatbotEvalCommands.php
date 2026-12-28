@@ -132,7 +132,7 @@ final class AimChatbotEvalCommands extends DrushCommands {
   #[CLI\Argument(name: 'file', description: 'Gold set YAML, in the literals:eval format.')]
   #[CLI\Option(name: 'assistant', description: 'Assistant ID (default aim_assistant).')]
   #[CLI\Option(name: 'modes', description: 'Comma-separated: tool, prompt, gate (default all three).')]
-  #[CLI\Option(name: 'inhouse', description: 'Provider IDs counted as in-house (default typesafeai,ollama).')]
+  #[CLI\Option(name: 'inhouse', description: 'Provider IDs counted as in-house; a plugin ID also counts its derived providers, so systemone covers every systemone:<connection> (default systemone,ollama).')]
   #[CLI\Option(name: 'limit', description: 'Run only the first N usable questions.')]
   #[CLI\Option(name: 'dump', description: 'Write every reply and call count to this JSON file.')]
   public function evaluate(
@@ -140,7 +140,7 @@ final class AimChatbotEvalCommands extends DrushCommands {
     array $options = [
       'assistant' => 'aim_assistant',
       'modes' => 'tool,prompt,gate',
-      'inhouse' => 'typesafeai,ollama',
+      'inhouse' => 'systemone,ollama',
       'limit' => 0,
       'dump' => '',
     ],
@@ -227,7 +227,7 @@ final class AimChatbotEvalCommands extends DrushCommands {
           $tot['s'] += $took;
           $tot['calls'] += $this->run['calls'];
           foreach ($this->run['prov'] as $id => $use) {
-            if (in_array($id, $this->inhouse, TRUE)) {
+            if (in_array($id, $this->inhouse, TRUE) || in_array(strstr($id, ':', TRUE), $this->inhouse, TRUE)) {
               $tot['home'] += $use['tok'];
             }
             else {

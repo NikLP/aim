@@ -2,13 +2,13 @@
 
 For someone who knows Drupal and composer. Covers the three providers the Literals and AIM demos use, and the traps hit setting them up on a clean site.
 
-Last verified 2026-10-19 on DDEV, Drupal 11.4, PHP 8.4, `drupal/ai` 1.6.x-dev, `ai_provider_typesafeai` ^1.1, `ai_provider_amazeeio`, `ai_provider_ollama` 1.2.0-rc3. Done with `drush`/`ddev` commands and a Key per secret. Nothing here was done through the admin UI, so the UI screens may differ slightly.
+Last verified 2026-10-19 on DDEV, Drupal 11.4, PHP 8.4, `drupal/ai` 1.6.x-dev, `ai_provider_amazeeio`, `ai_provider_ollama` 1.2.0-rc3; the SubQ section re-verified 2026-12-22 with `ai_provider_systemone` 1.0.0-beta1 (it replaced `ai_provider_typesafeai`). Done with `drush`/`ddev` commands and a Key per secret. Nothing here was done through the admin UI, so the UI screens may differ slightly.
 
 ## Which provider does what
 
 | Provider | Used for | Models seen |
 | --- | --- | --- |
-| TypeSafe/SubQ (`ai_provider_typesafeai`) | Decision, text classification, moderation. **No chat, no embeddings.** | `subq-snap-preview` |
+| SubQ through SystemOne (`ai_provider_systemone`) | Decision, text classification, moderation. **No chat, no embeddings.** | `subq-snap-1.3` (declared on the connection) |
 | amazee.ai (`ai_provider_amazeeio`) | Chat (all chat variants), also vision and translate | `claude-5-sonnet`, `claude-5-opus`, `claude-4-*-opus`, `mistral-small-latest`, ... |
 | Ollama (`ai_provider_ollama`) | Embeddings (local) | `nomic_embed_text_latest` |
 
@@ -18,8 +18,8 @@ Last verified 2026-10-19 on DDEV, Drupal 11.4, PHP 8.4, `drupal/ai` 1.6.x-dev, `
 ## 0. Prerequisites
 
 ```bash
-ddev composer require drupal/ai drupal/key drupal/ai_provider_typesafeai drupal/ai_provider_amazeeio drupal/ai_provider_ollama
-ddev drush en ai ai_provider_typesafeai ai_provider_amazeeio ai_provider_ollama key -y
+ddev composer require drupal/ai drupal/key drupal/ai_provider_systemone drupal/ai_provider_amazeeio drupal/ai_provider_ollama
+ddev drush en ai ai_provider_systemone ai_provider_amazeeio ai_provider_ollama key -y
 ```
 
 - `drush si minimal` followed by a recipe does **not** enable `key`. Enable it yourself.
@@ -42,31 +42,38 @@ ddev drush ev '\Drupal\key\Entity\Key::create([
 
 Check the length without printing the secret: `echo strlen(\Drupal\key\Entity\Key::load("subq")->getKeyValue());`
 
-## 1. TypeSafe / SubQ (Decision)
+## 1. SubQ (Decision), through SystemOne
 
-Gotchas:
-- **Two different key files.** `subq.key` is the SubQ key. `typesafe.key` is for TypeSafe's `jev` models. With the wrong one you get HTTP 401 (`authentication_error`) or the models list shows `jev-latest, jev-preview` instead of `subq-snap-preview`.
-- **`host` is empty by default.** Set it to `https://api.subq.ai/v1`, or you hit the wrong endpoint.
-- The models list is cached (`models_cache_ttl` 86400). `ddev drush cr` after changing key or host.
+`ai_provider_systemone` holds connections; each enabled one is its own provider, `systemone:<connection>`. The UI is at `/admin/config/ai/providers/systemone` (add a connection, then a model on it). The same in code:
 
 ```bash
-ddev drush cset ai_provider_typesafeai.settings api_key subq -y
-ddev drush cset ai_provider_typesafeai.settings host https://api.subq.ai/v1 -y
-ddev drush cr
-ddev drush ev '$i=\Drupal::service("ai.provider")->createInstance("typesafeai"); echo implode(", ", array_keys($i->getConfiguredModels("decision")));'
+ddev drush ev '\Drupal::entityTypeManager()->getStorage("systemone_connection")->create([
+  "id" => "subq", "label" => "SubQ", "dialect" => "systemone",
+  "base_url" => "https://api.subq.ai/v1", "auth_scheme" => "bearer", "key" => "subq",
+  "models" => ["subq_snap_1_3" => [
+    "model_id" => "subq-snap-1.3", "label" => "SubQ Snap 1.3",
+    "capabilities" => ["decision_noul", "decision_choice", "decision_score", "decision_multiple_questions",
+      "decision_structured_state", "decision_structured_instructions", "decision_noul_criteria",
+      "decision_structured_noul_criteria", "decision_choice_descriptions", "decision_structured_choice_descriptions"],
+    "decision_min_choice_options" => 2, "decision_max_choice_options" => 2500,
+    "decision_max_score_levels" => 10, "decision_max_questions" => 256,
+  ]],
+])->save();'
 ```
 
-Expected: `subq-snap-preview`.
+Gotchas:
+- **Two different key files.** `subq.key` is the SubQ key. `typesafe.key` is for TypeSafe's `jev` models. With the wrong one you get HTTP 401 (`authentication_error`).
+- **Only declared models are offered**, each with a capability profile; a request needing more than the profile declares is refused before it is sent. The only SubQ preset (`vercel_subq`) is for 1.3 through Vercel on the `typesafe` dialect (Vercel's own caps of 255 options and PNG/JPEG only do not apply to SubQ directly), so the profile above was measured against `api.subq.ai` itself on 2026-12-22 (plain `systemone` dialect, text only): 2 to 2500 choice options, up to 10 score levels and 256 questions per request; 1 or 2501 options, 11 levels and 257 questions got HTTP 422. Structured score levels are left off: SubQ changes the legend and AI core rejects the answer. The model form's "Look up models" lists what the key may use.
+- **Moderation categories live on the connection** (`moderation.categories`, `moderation.threshold`). With none set (this site) the module uses one broad `harmful` category at threshold 0.5. Nothing in aim calls moderation; it is only the site default.
+- `subq-snap-1.2` is past its 2026-12-07 shutdown date; on 2026-12-22 it still answered, with answers identical to `subq-snap-1.3` on every probe and gold-set item, so the old ID most likely serves 1.3 now. Use 1.3.
 
 Defaults (the operation types SubQ supports):
 
 ```bash
 ddev drush ev '$d=\Drupal::configFactory()->getEditable("ai.settings");
-foreach(["decision","moderation","text_classification"] as $o) $d->set("default_providers.$o",["provider_id"=>"typesafeai","model_id"=>"subq-snap-preview"]);
+foreach(["decision","moderation","text_classification"] as $o) $d->set("default_providers.$o",["provider_id"=>"systemone:subq","model_id"=>"subq-snap-1.3"]);
 $d->save();'
 ```
-
-On the aim site SubQ is also patched (`listModels()` expects an OpenAI-shaped response). That patch is not applied here and listing worked anyway with the right key and host.
 
 ## 2. amazee.ai (Chat)
 

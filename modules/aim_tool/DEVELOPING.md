@@ -46,15 +46,17 @@ requires core's `serialization` module (schema generation throws
 `LogicException` without it).
 
 Over MCP the Tool API plugin IDs are listed with a `tool_api__` prefix
-(`tool_api__aim_recall`, `tool_api__aim_remember`; observed 2026-09-27 with
-`mcp_server_tool_bridge` 1.0.0-beta3, `mcp_server` 2.0.0-beta5, `mcp/sdk`
-0.8.1), so a client that cached the old bare names needs to refresh its
+(`tool_api__aim_recall`, `tool_api__aim_remember`; checked 2026-12-21 with
+`mcp_server_tool_bridge` 1.0.0-beta7, `mcp_server` 2.0.0-beta9, `mcp/sdk`
+0.10.0), so a client that cached the old bare names needs to refresh its
 tool list. `aim_recall` always applies the site's `recall_max_distance`
 (no per-call `max_distance` input, removed 2026-10-25: a caller passing 2
 turned the cutoff off; `drush aim:recall --max-distance` stays for
 tuning). `limit` is capped at `AimRecall::MAX_LIMIT` (25) by a `Range`
 constraint, which the MCP schema advertises as `minimum`/`maximum` and the
-server enforces before the method runs. An empty result reads "No
+server enforces before the method runs. An invalid input is refused
+with JSON-RPC -32602, and the message names the input (for example
+"Missing required properties: `text`"). An empty result reads "No
 relevant facts found." The one search takes in waiting facts too (twice
 the limit) and `AimRecall::splitWaiting()` splits them out: only trusted
 facts are results, and the `advice` output counts the matching waiting facts that
