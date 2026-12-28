@@ -277,7 +277,8 @@ not topics like opening hours, which vary by day.
   use the first four.
 - Search is Search API with the AI Search backend and MariaDB's native
   `VECTOR` type with an HNSW index, in the same database as everything
-  else. Embeddings run locally on Ollama.
+  else. Embeddings come from whichever `drupal/ai`
+  provider the site sets, a local one (Ollama) included.
 - Every write goes through `drupal/ai` Guardrails. Consolidation
   (dedupe/supersede) runs from the Queue API, not on the request.
 - The MCP tools are Tool API tools (`#[ToolMethod]` services), exposed with `mcp_server`, secured

@@ -19,7 +19,8 @@ config:
   # Core installs a recipe's modules in config-syncing mode, which skips each
   # module's config/install (dependencies included), so import it here.
   # Preflight's "module config imported" check finds any module left out.
-  # image is left out on purpose: the base recipe sets up image styles.
+  # image is left out on purpose: the base recipe sets up image styles. So is
+  # media, which only comes with site_agent, not this recipe.
   import:
     ai_agents: '*'
     ai_logging: '*'

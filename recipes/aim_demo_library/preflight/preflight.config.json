@@ -4,5 +4,5 @@
   "mcpQuestion": "When is the library open on Sundays?",
   "mcpExpect": "Sunday",
   "noAnswer": "Where can I park?",
-  "configIgnoreModules": ["image"]
+  "configIgnoreModules": ["image", "media"]
 }
